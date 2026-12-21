@@ -406,6 +406,12 @@ html.snap .brand{transition:none!important;opacity:1}
   transition:background .45s ease, border-color .45s ease, box-shadow .45s ease, transform .45s cubic-bezier(.34,1.4,.64,1)}
 .sb-d i.on{background:#c0472f;border-color:#a83a24;transform:rotate(-7deg) scale(1.08);
   box-shadow:0 1px 0 rgba(120,40,24,.30)}
+/* P9 · 存档：重开是唯一需要点两下的按钮，平时压得很淡，不抢印记的视线 */
+.sb-r{pointer-events:auto;display:block;margin-top:6px;padding:1px 6px 2px;
+  font:800 9.5px/1.4 inherit;letter-spacing:1px;color:#8a7a58;cursor:pointer;
+  background:rgba(255,255,255,.28);border:1px solid rgba(30,64,52,.20);border-radius:5px}
+.sb-r:hover,.sb-r.arm{color:#a83a24;background:rgba(255,255,255,.55)}
+.sb-n{display:block;margin-top:4px;font-size:8.5px;letter-spacing:.2px;color:#8a7a58;opacity:.8}
 
 /* 寻获提示：从上方落下来的一张纸条 */
 .sealtoast{
@@ -488,6 +494,128 @@ html.hero .sealbox, html.hero .sealtoast, html.hero .seal-done{display:none!impo
   .sd-in{padding:22px 20px 18px}
   .sd-in h2{font-size:23px;letter-spacing:6px;text-indent:6px}
 }
+
+/* ==========================================================================
+   P7 · 战斗（门岛垂直切片）
+   --------------------------------------------------------------------------
+   打怪 → 掉余烬 → 升级三选一 → 潮主 → 得印。
+   HUD 沿用 P4 纸片语言：血条是画在纸上的一道朱砂，升级卡是三张折角纸牌。
+   全部新增，?ncbt=1 可整段关掉回到纯漫游。
+   ========================================================================== */
+.cbt{
+  position:absolute;left:50%;top:calc(13px + env(safe-area-inset-top));z-index:6;
+  width:min(290px,58vw);transform:translate(-50%,-8px);opacity:0;pointer-events:none;
+  transition:opacity .34s ease,transform .34s ease}
+.cbt.on{opacity:1;transform:translate(-50%,0)}
+.cbt-hp{height:9px;border-radius:5px;background:rgba(16,42,36,.44);
+  border:1px solid rgba(247,243,229,.26);overflow:hidden;
+  box-shadow:0 1px 0 rgba(8,28,22,.24)}
+.cbt-hp i{display:block;height:100%;width:100%;border-radius:4px;
+  background:linear-gradient(180deg,#d8705d 0%,#ad3a26 100%);
+  transition:width .14s linear}
+.cbt-hp.low i{background:linear-gradient(180deg,#e04a34 0%,#8f2213 100%)}
+.cbt-xp{height:4px;margin-top:4px;border-radius:3px;background:rgba(16,42,36,.34);overflow:hidden}
+.cbt-xp i{display:block;height:100%;width:0;
+  background:linear-gradient(180deg,#e9c979 0%,#b5892f 100%);transition:width .2s ease}
+.cbt-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:5px;
+  font-size:9.5px;font-weight:800;letter-spacing:1.2px;color:#f4eeda;
+  text-shadow:0 1px 3px rgba(8,28,22,.55)}
+.cbt-row em{font-style:normal;font-size:10px;color:#ffd9a6;letter-spacing:.6px}
+
+/* 潮主血条：压在血条下方，紫墨色，跟杂兵区分 */
+.cbt-boss{position:absolute;left:50%;top:calc(66px + env(safe-area-inset-top));z-index:6;
+  width:min(360px,72vw);transform:translate(-50%,-6px);opacity:0;pointer-events:none;
+  transition:opacity .4s ease,transform .4s ease}
+.cbt-boss.on{opacity:1;transform:translate(-50%,0)}
+.cbt-boss b{display:block;text-align:center;font-size:10px;font-weight:800;letter-spacing:3px;
+  color:#f6efdb;margin-bottom:4px;text-shadow:0 1px 3px rgba(8,28,22,.6)}
+.cbt-boss div{height:7px;border-radius:4px;background:rgba(16,42,36,.52);
+  border:1px solid rgba(247,243,229,.28);overflow:hidden}
+.cbt-boss i{display:block;height:100%;width:100%;
+  background:linear-gradient(180deg,#9a6ad0 0%,#553a80 100%);transition:width .18s linear}
+
+/* 闪避键：右手拇指区，桌面端抬到方向键之上 */
+.cbdash{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:41;
+  width:62px;height:62px;border-radius:50%;display:none;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;letter-spacing:2px;color:rgba(244,238,218,.62);
+  background:rgba(20,48,42,.38);border:1.5px solid rgba(247,243,229,.28);
+  box-shadow:0 2px 0 rgba(8,28,22,.26),0 8px 18px rgba(8,28,22,.18);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.cbdash.on{display:flex}
+.cbdash.rdy{background:rgba(47,125,143,.52);color:#f6f1de;border-color:rgba(247,243,229,.46)}
+.cbdash:active{transform:scale(.93)}
+@media (pointer:fine){ .cbdash{bottom:calc(226px + env(safe-area-inset-bottom));width:56px;height:56px} }
+
+/* 战斗提示：纸条，压在摇杆上方 */
+.cbt-to{position:absolute;left:50%;bottom:calc(158px + env(safe-area-inset-bottom));z-index:7;
+  transform:translate(-50%,9px);opacity:0;pointer-events:none;white-space:nowrap;
+  padding:7px 15px 8px;border-radius:8px;
+  font-size:11.5px;font-weight:800;letter-spacing:1.1px;color:#8f3322;
+  background:linear-gradient(160deg,#f9f2dc 0%,#ebdfc0 100%);
+  border:1px solid rgba(30,64,52,.26);
+  box-shadow:0 2px 0 rgba(30,64,52,.18),0 9px 20px rgba(20,52,44,.17);
+  transition:opacity .3s ease,transform .34s cubic-bezier(.2,1.1,.4,1)}
+.cbt-to.on{opacity:1;transform:translate(-50%,0)}
+
+/* 升级三选一：纸牌从下方浮上来 */
+.cbup{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+  padding:22px;background:rgba(8,24,20,.56);opacity:0;pointer-events:none;
+  transition:opacity .3s ease}
+.cbup.on{opacity:1;pointer-events:auto}
+.cbup-in{width:min(352px,90vw)}
+.cbup-k{margin:0 0 13px;text-align:center;font-size:10px;font-weight:800;letter-spacing:3.4px;
+  color:#fdf7e3;text-shadow:0 1px 2px rgba(4,16,12,.85),0 2px 10px rgba(4,16,12,.55)}
+.cbcards{display:flex;flex-direction:column;gap:10px}
+.cbcard{font:inherit;text-align:left;cursor:pointer;padding:13px 16px 14px;border-radius:10px;
+  background:linear-gradient(165deg,#f9f2dc 0%,#e8dab7 100%);
+  border:1px solid rgba(30,64,52,.30);
+  box-shadow:0 3px 0 rgba(30,64,52,.20),0 14px 26px rgba(10,28,24,.34);
+  transform:translateY(12px);opacity:0;
+  transition:transform .44s cubic-bezier(.2,1.1,.4,1),opacity .3s ease,background .15s}
+.cbup.on .cbcard{transform:none;opacity:1}
+.cbcard:nth-child(2){transition-delay:.055s}
+.cbcard:nth-child(3){transition-delay:.11s}
+.cbcard:active{transform:translateY(2px) scale(.992)}
+.cbcard b{display:block;font-family:Georgia,"Songti SC","Noto Serif SC",serif;
+  font-size:16.5px;font-weight:700;color:#17352c;letter-spacing:2px}
+.cbcard span{display:block;font-size:12px;line-height:1.5;color:rgba(23,53,44,.72);margin-top:3px}
+.cbcard i{float:right;font-style:normal;font-size:10px;font-weight:800;letter-spacing:1px;
+  color:#a83a24;opacity:.72;margin-top:3px}
+
+/* 夜间：同一套纸片换深墨蓝 */
+.stage.night .cbt-to{background:linear-gradient(160deg,rgba(30,48,74,.95),rgba(20,34,56,.95));
+  border-color:rgba(150,186,255,.26);color:#ffb59a;
+  box-shadow:0 2px 0 rgba(4,12,24,.5),0 9px 22px rgba(2,8,20,.5)}
+.stage.night .cbcard{background:linear-gradient(165deg,#22324e 0%,#182539 100%);
+  border-color:rgba(150,186,232,.28);
+  box-shadow:0 3px 0 rgba(4,12,24,.5),0 14px 26px rgba(2,8,22,.5)}
+.stage.night .cbcard b{color:#eaf2ff}
+.stage.night .cbcard span{color:rgba(214,230,255,.72)}
+
+/* 海报 / 截图模式：战斗 UI 全收 */
+html.hero .cbt, html.hero .cbt-boss, html.hero .cbdash, html.hero .cbup, html.hero .cbt-to{display:none!important}
+
+@media (max-width:620px){
+  .cbt{width:min(232px,54vw);top:calc(10px + env(safe-area-inset-top))}
+  .cbt-boss{top:calc(62px + env(safe-area-inset-top));width:min(268px,70vw)}
+  .cbdash{width:58px;height:58px;right:15px}
+  .cbt-to{font-size:11px;bottom:calc(150px + env(safe-area-inset-bottom))}
+  .cbcard{padding:12px 14px 13px}
+  .cbcard b{font-size:15.5px;letter-spacing:1.6px}
+}
+
+/* ============================================================
+   P8 · 七印技能条
+   ------------------------------------------------------------
+   只列「已点亮」的印，字用朱砂 —— 跟印记册里那七枚方印同一个色。
+   空着的位置不上灰字：七枚全空的时候一排灰点在顶栏里毫无信息量。 */
+.cbt-sk{flex:1;text-align:center;font-size:10px;font-weight:800;letter-spacing:3px;align-self:center;
+  color:#e8563c;text-shadow:0 0 6px rgba(232,86,60,.55),0 1px 2px rgba(20,10,8,.6);
+  padding:0 4px;white-space:nowrap;overflow:hidden}
+.stage.night .cbt-sk{color:#ff8a6a;text-shadow:0 0 8px rgba(255,120,90,.45)}
+@media (max-width:620px){
+  .cbt-sk{letter-spacing:1.6px;font-size:9px}
+}
 </style>
 </head>
 <body>
@@ -510,6 +638,8 @@ html.hero .sealbox, html.hero .sealtoast, html.hero .seal-done{display:none!impo
     <div class="sealbox" id="sealbox" aria-hidden="true">
       <div class="sb-h"><span>印记</span><b id="sealN">0</b><i>/7</i></div>
       <div class="sb-d" id="sealDots"></div>
+      <button type="button" class="sb-r" id="svReset">重开</button>
+      <i class="sb-n" id="svNote"></i>
     </div>
     <div class="sealtoast" id="sealtoast"></div>
     <div class="seal-done" id="sealDone">
@@ -534,6 +664,24 @@ html.hero .sealbox, html.hero .sealtoast, html.hero .seal-done{display:none!impo
       <button type="button" data-k="d" style="grid-area:r" aria-label="右移">▶</button>
     </div>
     <div id="voy" class="voy"><span class="voy-t">乘船去</span><div id="voyChips"></div></div>
+    <!-- P7 · 战斗 HUD（七岛通用）。默认全隐，cbStart 时才亮 -->
+    <div class="cbt" id="cbt" aria-hidden="true">
+      <div class="cbt-hp" id="cbtHpBox"><i id="cbtHp"></i></div>
+      <div class="cbt-xp"><i id="cbtXp"></i></div>
+      <div class="cbt-row"><span id="cbtLv">LV 1</span><span id="cbtSk" class="cbt-sk"></span><span id="cbtWave">潮 0</span></div>
+    </div>
+    <div class="cbt-boss" id="cbtBoss" aria-hidden="true">
+      <b id="cbtBossName">潮主 · 门</b>
+      <div><i id="cbtBossHp"></i></div>
+    </div>
+    <div class="cbt-to" id="cbtTo" aria-hidden="true"></div>
+    <button type="button" class="cbdash" id="cbDash" aria-label="闪避">闪</button>
+    <div class="cbup" id="cbUp" aria-hidden="true">
+      <div class="cbup-in">
+        <p class="cbup-k">潮汐推你一把</p>
+        <div class="cbcards" id="cbCards"></div>
+      </div>
+    </div>
     <div class="float err" id="err"></div>
     <div class="sheet" id="sheet">
       <div class="sheet-in">
@@ -551,6 +699,7 @@ html.hero .sealbox, html.hero .sealtoast, html.hero .seal-done{display:none!impo
     <button id="spin" class="on">自动旋转</button>
     <button id="light">夜晚</button>
     <button id="reset" class="act">重置视角</button>
+    <button id="cbtTog" hidden>开战</button>
     <button id="snd" class="on">声音</button>
   </div>
 </div>
@@ -2262,6 +2411,67 @@ var SEAL_CH = {gate:'门', houseBlue:'蓝', windmill:'风', lookout:'望',
 var SEAL_LOC = {};      /* islandId -> {lx,lz} 局部坐标 */
 var SEAL_AVOID = null;  /* scatterIsle 期间临时指向当前岛的落点 */
 
+/* ============================================================================
+   P9 · 存档（2026-11-22）
+   ----------------------------------------------------------------------------
+   只存真正值得留下的两样：七印 + 等级成长。
+   升级卡存「选了几次」而不是最终数值 —— 以后调平衡，老档重放一遍就是新数值。
+   ?reset=1 启动清档；印记册「重开」点两次确认。
+
+   预览面板是受限 iframe（sandbox 无 allow-same-origin），碰 localStorage 会抛
+   SecurityError。这里只探测一次：不可用时静默降级为内存态（本次打开照常玩），
+   在印记册里落一行小字说明即可 —— 不弹 toast，不反复试，不让玩法被打断。
+   ========================================================================== */
+var SV_KEY = 'oasis-archipelago-v1';
+var SV_OK = true, SV_ERR = '';
+(function svProbe(){
+  try{
+    window.localStorage.setItem('__oa_probe__', '1');
+    window.localStorage.removeItem('__oa_probe__');
+  }catch(e){
+    SV_OK = false;
+    SV_ERR = (e && e.name) || 'unknown';
+  }
+})();
+function svBlank(){ return {v:1, seals:{}, lv:1, xp:0, ups:{}, t:0}; }
+var SV = svBlank();
+if(SV_OK){
+  try{
+    var _svRaw = window.localStorage.getItem(SV_KEY);
+    var _svOld = _svRaw ? JSON.parse(_svRaw) : null;
+    if(_svOld && _svOld.v === 1){
+      SV.seals = _svOld.seals || {};
+      SV.lv = Math.max(1, Math.min(20, parseInt(_svOld.lv,10) || 1));
+      SV.xp = Math.max(0, parseInt(_svOld.xp,10) || 0);
+      SV.ups = _svOld.ups || {};
+      SV.t = _svOld.t || 0;
+    }
+  }catch(e){ SV = svBlank(); }
+}
+if(/[?&]reset=1/.test(location.search)){
+  SV = svBlank();
+  if(SV_OK){ try{ window.localStorage.removeItem(SV_KEY); }catch(e){} }
+}
+function svSave(){
+  var d = svBlank(), id, k;
+  for(id in sealById) if(sealById[id] && sealById[id].got) d.seals[id] = 1;
+  if(typeof CB !== 'undefined' && CB){
+    d.lv = CB.lv || 1; d.xp = CB.xp || 0;
+    var picks = CB.upPicks || {};
+    for(k in picks) if(picks[k] > 0) d.ups[k] = picks[k];
+  }
+  d.t = Date.now();
+  SV = d;
+  if(!SV_OK) return false;
+  try{ window.localStorage.setItem(SV_KEY, JSON.stringify(d)); return true; }
+  catch(e){
+    SV_OK = false; SV_ERR = (e && e.name) || 'write';
+    var n0 = document.getElementById('svNote');
+    if(n0) n0.textContent = '进度暂留本页';
+    return false;
+  }
+}
+
 /* ============ 群岛配置 ============
    每座岛:位置、轮廓种子、比例、山头、草地色、植被配比、地标
    气质差异全在这张表里 —— 同一套生成器，长出七种气候 */
@@ -2531,8 +2741,14 @@ function buildSeals(){
     gl.scale.set(0.17, 0.17, 1);
     gl.renderOrder = 11;
     scene.add(gl);
+    var saved = !!(SV.seals && SV.seals[cfg.id]);
+    if(saved){
+      /* 读档得来的印已经是「盖完」状态：藏起本体、跳过飞散，也别响音效 */
+      sp.visible = false; gl.visible = false;
+      sealGot++;
+    }
     var rec = {is:is, ch:ch, x:wx, z:wz, y0:wy + 0.085, ph:rnd()*TAU,
-               sp:sp, gl:gl, got:false, ft:0};
+               sp:sp, gl:gl, got:saved, ft:saved ? 1 : 0};
     seals.push(rec);
     sealById[cfg.id] = rec;
   }
@@ -2609,6 +2825,7 @@ function takeSeal(s){
   sfxSeal();
   sealToast(s.ch, sealGot);
   sealHUD();
+  svSave();
   if(sealGot >= seals.length) setTimeout(sealDoneCard, 950);
 }
 
@@ -3206,6 +3423,8 @@ function startLanding(is, fromURL){
   bH.textContent=WORKS[is.cfg.id] ? WORKS[is.cfg.id].title : is.cfg.id;
   dropHint();
   walker.visible=true;
+  /* ?skip=1 直接落终态：无头环境里 5.6 秒的镜轨会吃掉整段虚拟时间预算 */
+  if(/[?&]skip=1/.test(location.search)) finishLanding();
 }
 function stepLanding(){
   if(!landSeq) return;
@@ -4392,6 +4611,1449 @@ function updateLabels(){
   }
 }
 
+/* ============================================================================
+   P7 / P8 · 战斗：七岛敌族 + 七印技能
+   ----------------------------------------------------------------------------
+   设计取舍（完整方案见 battle_design_v1.html）：
+   小人没有骨骼动画，做不出挥砍惯性 —— 所以攻击全自动，玩家只管走位和闪避；
+   危险靠「地面预兆」而不是动作预告；命中反馈靠顿帧 + 挤压 + 击退 + 闪白四件套。
+
+   敌族只有四个形态生成器（爬行 / 滚动 / 漂浮 / 巨兽），七岛靠换参数与配色长出七套：
+   配色一律取「与当地环境互补」的那一支 —— 绿草给紫红金，粉樱给酒红，灰石给靛蓝，
+   因为蓝灰这类中间色会跟海水、石头、小人衬衫一起糊掉（门岛最初就栽在这上面）。
+   行为只有三种：追 / 抽冷子冲刺 / 侧向绕行，21 只杂兵不用 21 套代码。
+
+   闭环：进岛 → 打杂兵掉余烬 → 升级三选一 → 岛主登场 → 得本岛印 → 印点亮一个技能。
+   印到手之后这座岛回到纯漫游（地标要能看能走近），想再打按底栏「开战」。
+
+   调试参数：?ncbt=1 启动即纯漫游（底栏按钮仍可开战）；
+   ?auto=1 每岛都自动开战；?boss=1 立即召岛主；?lv=<n> 预设等级（数值一起抬）；
+   ?spawn=<n> 落地就摆 n 只怪（按 0/1/2 轮着来）；?mob=0|1|2|b 强制只出某一种；
+   ?skill=1 七印技能全开；?cbfast=<n> 每帧多跑 n 次逻辑；?cbdbg=1 探针 / =2 只关过渡。
+   ========================================================================== */
+var CB_OFF = /[?&]ncbt=1/.test(location.search);
+/* 运行时可切换：底栏那颗「开战 / 止战」。?ncbt=1 只是把初始值设成「止战」 */
+var CB_MAN = CB_OFF;
+var CB_BOSSNOW = /[?&]boss=1/.test(location.search);
+/* ?auto=1 每座岛一落地就开打（默认只在「这岛印还没到手」时自动开，
+   拿到印之后岛就回到纯漫游：石头门、风车、瞭望塔这些地标要能看能走近） */
+var CB_AUTO = /[?&]auto=1/.test(location.search);
+var CB_LV0 = (function(){
+  var m = location.search.match(/[?&]lv=(\d+)/);
+  return m ? Math.max(1, Math.min(20, parseInt(m[1],10))) : 1;
+})();
+
+var CB_FAST = (function(){
+  var m = location.search.match(/[?&]cbfast=(\d+)/);
+  return m ? Math.max(1, Math.min(260, parseInt(m[1],10))) : 1;
+})();
+var CB_CAP = 24;              /* 同屏杂兵上限 —— 手机性能硬约束，不是美术选择 */
+var CB_EMB_MAX = 44;
+var CB_BASE_SPD = 0.13;
+var CB_REACH = 0.125;         /* 自动攻击距离：要比「怪互相推开后的稳定圈」大，
+                                 否则围成一圈的怪永远差那么一点，一次都打不到 */
+
+var CB = {
+  on:false, is:null, paused:false,
+  hp:100, hpMax:100, lv:1, xp:0, xpNeed:6,
+  dmg:7, atkRate:0.62, atkCd:0, knock:1,
+  spd:1, pickR:0.14,
+  fightT:0, wave:0, nextWave:1.4,
+  boss:null, bossIn:96, bossDown:false,
+  dead:false, deadT:0, invT:0,
+  dashCd:0, hitStop:0, swing:0, kills:0,
+  en:[], em:[], burst:[], ring:null,
+  /* 七印技能 */
+  theme:null, sk:{}, skStr:'', shield:0, shieldCd:0, standT:0,
+  warn:[], shRing:null, reach:CB_REACH, dashMax:1.25
+};
+
+var cbGroup = new THREE.Group(); cbGroup.name = 'combat'; scene.add(cbGroup);
+var CB_MAT = new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.90, metalness:0, flatShading:true});
+
+/* ---------- 几何库：三种杂兵 + 潮主 ---------- */
+var _CB_UP = new THREE.Vector3(0, 1, 0);
+/* 把 +Y 的物体对准任意方向：海胆的刺、炮口之类都靠它 */
+function cbAim(x, y, z, dx, dy, dz, geo, col){
+  var d = new THREE.Vector3(dx, dy, dz).normalize();
+  var q = new THREE.Quaternion().setFromUnitVectors(_CB_UP, d);
+  var m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1,1,1));
+  return {g:geo, m:m, c:col};
+}
+/* 脚下的接触影：低模里「有没有影子」决定它读作站着还是飘着。
+   这和 buildShadows 那套静态贴地影是两回事 —— 怪会动，只能自己带一块。 */
+function cbFoot(rad){
+  var g = new THREE.CircleGeometry(rad, 12);
+  g.rotateX(-Math.PI/2);
+  return mergeParts([{g:g, m:M(0, 0.0010, 0), c:'#2b5342'}]);
+}
+/* ---------- 七岛敌族：四个形态生成器 ----------
+   无骨骼动画 = 怪只能整体形变，所以每个形态的「读法」由轮廓决定：
+   爬行（横宽壳 + 双钳）、滚动（核 + 放射刺）、漂浮（多团圆团）、巨兽（大体量 + 冠）。
+   同一套生成器换参数长出七套族 —— 比堆 28 个一次性几何好维护，七岛也才有共同造型语言。
+   每个形态返回 {geo, footR}：geo 已按「身体 / 眼睛 / 接触影」三段拼好，
+   因为 faceShade 会按面法线刷【整块】几何的顶点色，眼睛必须独立成组。 */
+
+/* 眼睛：低模里没有高光，只能靠「深色球 + 一点亮色」把视线方向钉死 */
+function cbEyes(P, ex, ey, ez, rb, rp){
+  return mergeParts([
+    {g:icoG(rb,0), m:M(-ex, ey, ez),    c:'#12181d'},
+    {g:icoG(rb,0), m:M( ex, ey, ez),    c:'#12181d'},
+    {g:icoG(rp,0), m:M(-ex, ey+rb*0.30, ez+rb*0.62), c:P.eye},
+    {g:icoG(rp,0), m:M( ex, ey+rb*0.30, ez+rb*0.62), c:P.eye}
+  ]);
+}
+
+/* 爬行类：横宽壳 + 两段式钳 + 四条外撇的腿。
+   o.horn = 背上角数（石像 / 狐），o.ear = 尖耳（山猫），o.tail = 尾巴，o.long = 拉长身 */
+function cbFormCrawler(P, o){
+  o = o || {};
+  var k = (o.size || 1) * 1.0;
+  var shell = new THREE.SphereGeometry(0.0182*k, 8, 6);
+  shell.scale(o.sw || 1.36, o.sh || 0.58, o.sd || (o.long ? 1.42 : 1.04));
+  var armG  = new THREE.BoxGeometry(0.0092*k, 0.0046*k, 0.0044*k);
+  var clawG = new THREE.BoxGeometry(0.0108*k, 0.0060*k, 0.0070*k);
+  var legG  = new THREE.BoxGeometry(0.0062*k, 0.0026*k, 0.0024*k);
+  var list = [
+    {g:shell, m:M(0, 0.0118*k, 0),                              c:P.m},
+    {g:armG,  m:M(-0.0226*k, 0.0082*k, 0.0082*k, 0, -0.34,  0.18), c:P.m},
+    {g:armG,  m:M( 0.0226*k, 0.0082*k, 0.0082*k, 0,  0.34, -0.18), c:P.m},
+    {g:clawG, m:M(-0.0296*k, 0.0100*k, 0.0116*k, 0, -0.52,  0.26), c:P.l},
+    {g:clawG, m:M( 0.0296*k, 0.0100*k, 0.0116*k, 0,  0.52, -0.26), c:P.l},
+    {g:legG,  m:M(-0.0256*k, 0.0034*k,-0.0094*k, 0,  0.62,  0.30), c:P.d},
+    {g:legG,  m:M(-0.0268*k, 0.0034*k, 0.0006*k, 0,  0.24,  0.24), c:P.d},
+    {g:legG,  m:M( 0.0256*k, 0.0034*k,-0.0094*k, 0, -0.62, -0.30), c:P.d},
+    {g:legG,  m:M( 0.0268*k, 0.0034*k, 0.0006*k, 0, -0.24, -0.24), c:P.d}
+  ];
+  /* 背角：从壳顶往后斜插，剪影上多几根尖，跟「圆壳」立刻区分开 */
+  if(o.horn){
+    var hg = new THREE.ConeGeometry(0.0032*k, 0.0130*k, 4);
+    for(var hi=0; hi<o.horn; hi++){
+      var hz = -0.004*k - hi*0.0072*k;
+      list.push({g:hg, m:M(0, 0.0192*k, hz, -0.52, 0, 0), c:P.l});
+    }
+  }
+  /* 尖耳：头顶两片三角，猫科 / 狐的读法全靠它 */
+  if(o.ear){
+    var eg = new THREE.ConeGeometry(0.0040*k, 0.0110*k, 4);
+    list.push({g:eg, m:M(-0.0090*k, 0.0218*k, 0.0060*k, 0.18, 0,  0.34), c:P.m});
+    list.push({g:eg, m:M( 0.0090*k, 0.0218*k, 0.0060*k, 0.18, 0, -0.34), c:P.m});
+  }
+  /* 尾巴：一段往后上翘的细锥，长身的族靠它把重心压在后方 */
+  if(o.tail){
+    var tg = new THREE.ConeGeometry(0.0034*k, 0.0180*k, 4);
+    list.push({g:tg, m:M(0, 0.0130*k, -0.0230*k, -1.05, 0, 0), c:P.d});
+  }
+  var body = mergeParts(list);
+  faceShade(body, P.d, P.m, P.l, 0.50, 0.0);
+  return concatGeo([body, cbEyes(P, 0.0082*k, 0.0172*k, 0.0128*k, 0.0034*k, 0.0014*k),
+                    cbFoot(0.026*k)]);
+}
+
+/* 滚动类：核 + 放射状尖刺。整体滚转就是全套动作，不需要腿。
+   o.petal = 扁平花瓣（花球 / 松果鳞），o.flat = 压扁核（贝壳） */
+function cbFormRoller(P, o){
+  o = o || {};
+  var k = (o.size || 1) * 1.0;
+  var n = o.n || 10;
+  var core = icoG(0.0130*k, 1);
+  core.scale(o.flat ? 1.20 : 1, o.flat ? 0.62 : 0.90, o.flat ? 1.10 : 1);
+  var spG = o.petal
+    ? new THREE.ConeGeometry(0.0052*k, 0.0092*k, 3)
+    : new THREE.ConeGeometry(0.0024*k, (o.len || 0.0126)*k, 4);
+  var list = [{g:core, m:M(0, 0.0126*k, 0), c:P.m}];
+  for(var i=0;i<n;i++){
+    var a = i/n*TAU, b = (i%2 ? (o.band || 0.66) : -0.14), cb = Math.cos(b);
+    var dx = Math.cos(a)*cb, dy = Math.sin(b), dz = Math.sin(a)*cb;
+    /* 花瓣类的中心点要往里收，否则看上去是一根根独立的小棍 */
+    var rr = (o.petal ? 0.0102 : 0.0110) * k;
+    list.push(cbAim(dx*rr, 0.0126*k + dy*rr, dz*rr, dx, dy, dz, spG, (i%2) ? P.l : P.m));
+  }
+  if(o.ring){   /* 腰间一圈亮色：滚起来时像一道转动的箍，读速度 */
+    var rg = new THREE.TorusGeometry(0.0140*k, 0.0018*k, 4, 10);
+    rg.rotateX(Math.PI/2);
+    list.push({g:rg, m:M(0, 0.0118*k, 0), c:P.eye});
+  }
+  var body = mergeParts(list);
+  faceShade(body, P.d, P.m, P.l, 0.52, 0.0);
+  return concatGeo([body, cbFoot(0.022*k)]);
+}
+
+/* 漂浮类：两三个错位的团 + 亮眼。上下浮动 + 呼吸挤压 = 飘。
+   o.strand = 下垂的须（水母），o.wing = 两侧薄翼（鸦 / 孢子），o.blob = 团数 */
+function cbFormFloater(P, o){
+  o = o || {};
+  var k = (o.size || 1) * 1.0;
+  var head = blobGeo(0.0148*k, 1, 0.26, 7);
+  var sub  = icoG(0.0088*k, 1);
+  var list = [{g:head, m:M(0, 0.0182*k, 0), c:P.m}];
+  if((o.blob || 2) >= 2){
+    list.push({g:sub, m:M(-0.0078*k, 0.0096*k, 0.0044*k), c:P.d});
+    list.push({g:sub, m:M( 0.0082*k, 0.0102*k,-0.0034*k), c:P.d});
+  }
+  if((o.blob || 2) >= 3){
+    list.push({g:sub, m:M(0.0010*k, 0.0260*k, -0.0030*k), c:P.l});
+  }
+  if(o.strand){
+    var sg = new THREE.ConeGeometry(0.0016*k, 0.0130*k, 3);
+    for(var si=0; si<o.strand; si++){
+      var sa = si/o.strand*TAU;
+      list.push({g:sg, m:M(Math.cos(sa)*0.0072*k, -0.0002*k, Math.sin(sa)*0.0072*k, Math.PI, 0, 0), c:P.l});
+    }
+  }
+  if(o.wing){
+    var wg = new THREE.BoxGeometry(0.0130*k, 0.0014*k, 0.0062*k);
+    list.push({g:wg, m:M(-0.0136*k, 0.0206*k, 0, 0, 0.26,  0.42), c:P.l});
+    list.push({g:wg, m:M( 0.0136*k, 0.0206*k, 0, 0, -0.26, -0.42), c:P.l});
+  }
+  var body = mergeParts(list);
+  faceShade(body, P.d, P.m, P.l, 0.52, 0.0);
+  return concatGeo([body, cbEyes(P, 0.0056*k, 0.0204*k, 0.0126*k, 0.0022*k, 0.0013*k),
+                    cbFoot(0.024*k)]);
+}
+
+/* 巨兽：体量压到小人两倍宽。壳 + 冠 + 两只大钳。
+   o.crown = 冠刺数，o.horn = 单根前角长（塔鹰 / 鸟面），o.tail = 尾扇 */
+function cbFormBeast(P, o){
+  o = o || {};
+  var k = (o.size || 1) * 1.0;
+  var shell = new THREE.SphereGeometry(0.040*k, 9, 7);
+  shell.scale(1.18, 0.74, 1.02);
+  var sp1 = icoG(0.026*k, 1), sp2 = icoG(0.017*k, 1);
+  var clawG = new THREE.BoxGeometry(0.026*k, 0.014*k, 0.017*k);
+  var legG  = new THREE.BoxGeometry(0.014*k, 0.006*k, 0.005*k);
+  var list = [
+    {g:shell, m:M(0, 0.0330*k,-0.0040*k),                       c:P.m},
+    {g:sp1,   m:M(-0.0280*k, 0.0400*k,-0.0230*k),               c:P.m},
+    {g:sp2,   m:M(-0.0400*k, 0.0470*k,-0.0340*k),               c:P.l},
+    {g:clawG, m:M(-0.0470*k, 0.0170*k, 0.0190*k, 0, -0.40,  0.26), c:P.m},
+    {g:clawG, m:M( 0.0470*k, 0.0170*k, 0.0190*k, 0,  0.40, -0.26), c:P.m},
+    {g:legG,  m:M(-0.0390*k, 0.0080*k,-0.0170*k, 0,  0.60,  0.30), c:P.d},
+    {g:legG,  m:M(-0.0420*k, 0.0080*k, 0.0010*k, 0,  0.20,  0.24), c:P.d},
+    {g:legG,  m:M( 0.0390*k, 0.0080*k,-0.0170*k, 0, -0.60, -0.30), c:P.d},
+    {g:legG,  m:M( 0.0420*k, 0.0080*k, 0.0010*k, 0, -0.20, -0.24), c:P.d}
+  ];
+  /* 冠：壳背上一排往上翘的尖 —— 巨兽的身份标志，也是全场唯一的纵向剪影 */
+  if(o.crown){
+    var cg = new THREE.ConeGeometry(0.0072*k, 0.0260*k, 4);
+    for(var ci=0; ci<o.crown; ci++){
+      var t = o.crown === 1 ? 0 : (ci/(o.crown-1) - 0.5);
+      list.push({g:cg, m:M(t*0.040*k, 0.0560*k, -0.0060*k - Math.abs(t)*0.010*k, -0.30, 0, t*0.9), c:P.l});
+    }
+  }
+  if(o.horn){
+    var hg2 = new THREE.ConeGeometry(0.0080*k, o.horn*k, 4);
+    list.push({g:hg2, m:M(0, 0.0480*k, 0.0250*k, 0.86, 0, 0), c:P.l});
+  }
+  if(o.tail){
+    var tg2 = new THREE.ConeGeometry(0.0200*k, 0.0300*k, 4);
+    tg2.scale(1, 1, 0.45);
+    list.push({g:tg2, m:M(0, 0.0300*k, -0.0450*k, 2.20, 0, 0), c:P.l});
+  }
+  var body = mergeParts(list);
+  faceShade(body, P.d, P.m, P.l, 0.50, 0.0);
+  return concatGeo([body, cbEyes(P, 0.0176*k, 0.0400*k, 0.0300*k, 0.0072*k, 0.0030*k),
+                    cbFoot(0.070*k)]);
+}
+
+/* ---------- 七岛族谱 ----------
+   配色铁律：敌色必须与当地环境互补，否则混在草 / 石头 / 花瓣里读不出来
+   （潮蟹最初是蓝灰，跟海水石头小人衬衫全撞，才换成紫黑 + 金瞳）。
+   所以本岛是绿草就给紫/红/银，是粉樱就给墨绿，是灰石就给靛蓝。
+   mobs 三项依次是「基础 / 快速 / 漂浮」，boss 一项单独配。 */
+var CB_THEME = {
+  gate: {
+    nm:'潮', bn:'潮主 · 门', call:'潮水来了 · 别站着', win:'潮主已退 · 门开了',
+    pal:{d:'#231530', m:'#4a2e52', l:'#6d4577', eye:'#ffd9a0'},
+    mobs:[
+      {form:'crawler', prm:{size:1.00, horn:0},              hp:14, spd:0.046, r:0.027, dmg:7, xp:1, ai:'chase'},
+      {form:'roller',  prm:{size:1.00, n:10},                hp:10, spd:0.074, r:0.023, dmg:6, xp:1, ai:'chase'},
+      {form:'floater', prm:{size:1.00, blob:2},              hp:8,  spd:0.031, r:0.025, dmg:5, xp:2, ai:'drift'}
+    ],
+    boss:{form:'beast', prm:{size:1.00, crown:0},            hp:300, spd:0.030, r:0.062, dmg:14}
+  },
+  houseBlue: {
+    nm:'蓝', bn:'螺主 · 蓝', call:'浪打上来了', win:'螺主已退 · 蓝印浮起',
+    pal:{d:'#6b3418', m:'#ad5a22', l:'#e08a3a', eye:'#7ff0ff'},
+    mobs:[
+      {form:'roller',  prm:{size:1.02, n:9, flat:true, band:0.42}, hp:16, spd:0.058, r:0.025, dmg:7, xp:1, ai:'chase'},
+      {form:'floater', prm:{size:1.00, blob:3, strand:4},     hp:9,  spd:0.036, r:0.024, dmg:5, xp:2, ai:'drift'},
+      {form:'crawler', prm:{size:0.96, sw:1.12, sd:1.18},     hp:12, spd:0.070, r:0.026, dmg:6, xp:1, ai:'chase'}
+    ],
+    boss:{form:'beast', prm:{size:1.04, crown:0, tail:true},  hp:320, spd:0.030, r:0.064, dmg:15}
+  },
+  windmill: {
+    nm:'风', bn:'碾主 · 风', call:'风里带沙 · 站稳', win:'碾主已退 · 风印到手',
+    pal:{d:'#161e34', m:'#2c3f66', l:'#50699c', eye:'#ffd166'},
+    mobs:[
+      {form:'roller',  prm:{size:1.04, n:12, len:0.0168, band:0.34}, hp:15, spd:0.086, r:0.024, dmg:7, xp:1, ai:'dart'},
+      {form:'crawler', prm:{size:1.04, sw:1.20, sh:0.72, horn:2},    hp:20, spd:0.040, r:0.029, dmg:9, xp:2, ai:'chase'},
+      {form:'floater', prm:{size:1.06, blob:3},                       hp:10, spd:0.040, r:0.026, dmg:6, xp:2, ai:'drift'}
+    ],
+    boss:{form:'beast', prm:{size:1.06, crown:0, horn:0.030},  hp:330, spd:0.034, r:0.066, dmg:16}
+  },
+  lookout: {
+    nm:'望', bn:'鹰主 · 望', call:'从高处扑下来了', win:'鹰主已退 · 望印入册',
+    pal:{d:'#42120f', m:'#7a2a1e', l:'#ad4630', eye:'#fff1cf'},
+    mobs:[
+      {form:'crawler', prm:{size:1.02, sw:1.06, sd:1.44, long:true, ear:true, tail:true}, hp:17, spd:0.066, r:0.028, dmg:8, xp:2, ai:'chase'},
+      {form:'roller',  prm:{size:0.96, n:12, petal:true, len:0.0100}, hp:12, spd:0.052, r:0.024, dmg:6, xp:1, ai:'dart'},
+      {form:'floater', prm:{size:1.04, blob:2, wing:true},     hp:9,  spd:0.048, r:0.025, dmg:6, xp:2, ai:'drift'}
+    ],
+    boss:{form:'beast', prm:{size:1.02, crown:3, horn:0.026},  hp:340, spd:0.032, r:0.064, dmg:16}
+  },
+  houseWood: {
+    nm:'木', bn:'根主 · 木', call:'树根动了', win:'根主已退 · 木印生根',
+    pal:{d:'#5a3c06', m:'#9a6a12', l:'#d8a02a', eye:'#8fe8ff'},
+    mobs:[
+      {form:'roller',  prm:{size:1.00, n:11, band:0.58, ring:true}, hp:16, spd:0.056, r:0.025, dmg:7, xp:1, ai:'chase'},
+      {form:'crawler', prm:{size:1.06, horn:3, tail:true},    hp:19, spd:0.044, r:0.029, dmg:9, xp:2, ai:'chase'},
+      {form:'floater', prm:{size:0.96, blob:3, wing:true},    hp:9,  spd:0.038, r:0.024, dmg:5, xp:2, ai:'drift'}
+    ],
+    boss:{form:'beast', prm:{size:1.05, crown:2, tail:true},  hp:330, spd:0.028, r:0.066, dmg:15}
+  },
+  pavilion: {
+    nm:'亭', bn:'花主 · 亭', call:'花瓣落了满地', win:'花主已退 · 亭印留在石上',
+    pal:{d:'#2a0a1e', m:'#4e1230', l:'#7d2048', eye:'#ffd9e6'},
+    mobs:[
+      {form:'floater', prm:{size:1.04, blob:3, strand:3},     hp:10, spd:0.040, r:0.025, dmg:6, xp:1, ai:'drift'},
+      {form:'crawler', prm:{size:0.98, sw:1.10, long:true, ear:true}, hp:15, spd:0.062, r:0.027, dmg:7, xp:2, ai:'chase'},
+      {form:'roller',  prm:{size:1.02, n:12, petal:true},      hp:13, spd:0.050, r:0.025, dmg:7, xp:1, ai:'dart'}
+    ],
+    boss:{form:'beast', prm:{size:1.03, crown:4},            hp:340, spd:0.030, r:0.064, dmg:15}
+  },
+  torii: {
+    nm:'鸟', bn:'鸦主 · 鸟', call:'鸦群压下来了', win:'鸦主已退 · 鸟印归巢',
+    pal:{d:'#2c1250', m:'#53268c', l:'#8a55c4', eye:'#ffb04a'},
+    mobs:[
+      {form:'floater', prm:{size:1.02, blob:2, wing:true},    hp:10, spd:0.056, r:0.024, dmg:7, xp:2, ai:'drift'},
+      {form:'roller',  prm:{size:0.94, n:11, len:0.0104},      hp:11, spd:0.078, r:0.022, dmg:6, xp:1, ai:'dart'},
+      {form:'crawler', prm:{size:0.94, sw:1.04, long:true, ear:true, tail:true}, hp:13, spd:0.072, r:0.026, dmg:7, xp:1, ai:'chase'}
+    ],
+    boss:{form:'beast', prm:{size:0.98, crown:0, horn:0.034, tail:true}, hp:320, spd:0.036, r:0.062, dmg:16}
+  }
+};
+
+/* 主题懒建：开局只建当前岛那 4 个几何，换岛时才建新的 */
+function cbTheme(id){
+  var t = CB_THEME[id] || CB_THEME.gate;
+  if(t._built) return t;
+  t._built = true; t._geo = {}; t._kind = {};
+  var slots = [t.mobs[0], t.mobs[1], t.mobs[2], t.boss];
+  for(var i=0;i<4;i++){
+    var m = slots[i], key = (i === 3) ? 'b' : ('' + i);
+    var geo;
+    if(m.form === 'crawler')      geo = cbFormCrawler(t.pal, m.prm);
+    else if(m.form === 'roller')  geo = cbFormRoller(t.pal, m.prm);
+    else if(m.form === 'floater') geo = cbFormFloater(t.pal, m.prm);
+    else                          geo = cbFormBeast(t.pal, m.prm);
+    t._geo[key] = geo;
+    t._kind[id + ':' + key] = {
+      form:m.form, boss:(i === 3), geo:geo, key:key,
+      hp:m.hp, spd:m.spd, r:m.r, dmg:m.dmg, xp:(m.xp || 0), ai:(m.ai || 'chase')
+    };
+  }
+  return t;
+}
+function cbKindOf(kind){
+  var i = kind.indexOf(':');
+  var t = cbTheme(i < 0 ? kind : kind.slice(0, i));
+  return t._kind[kind] || t._kind[t === CB_THEME.gate ? 'gate:0' : Object.keys(t._kind)[0]];
+}
+
+/* ---------- 武器 ----------
+   没有骨骼就没有挥砍轨迹，但「手里有东西在动」本身就能读出攻击。
+   小木柄 + 贝壳刃，跟小人同一套 PAINT，昼夜自动跟随。 */
+var cbWeapon = null;
+(function(){
+  if(!armR) return;
+  var g = mergeParts([
+    {g:new THREE.BoxGeometry(0.0026, 0.019, 0.0026), m:M(0, -0.0055, 0), c:'#8f7448'},
+    {g:new THREE.BoxGeometry(0.0070, 0.0022, 0.0036), m:M(0, -0.0130, 0), c:'#b5892f'},
+    {g:new THREE.BoxGeometry(0.0052, 0.0135, 0.0028), m:M(0, -0.0212, 0.0012), c:'#cfd8d2'},
+    {g:new THREE.BoxGeometry(0.0052, 0.0030, 0.0028), m:M(0, -0.0290, 0.0012), c:'#a8b4ae'}
+  ]);
+  cbWeapon = new THREE.Mesh(g, PAINT);
+  cbWeapon.position.set(0, -0.0215, 0.0016);
+  cbWeapon.rotation.x = 0.30;
+  cbWeapon.visible = false;
+  armR.add(cbWeapon);
+})();
+
+/* ---------- 对象池 ----------
+   kind 名带岛前缀（gate:0 / torii:b），池按 kind 匹配。
+   换岛后旧岛的 mesh 留在池里但不可见，一个岛的三种杂兵最多各 CB_CAP 只，
+   28 个几何是共享的，隐藏 mesh 不参与渲染 —— 代价只是几十个空物体。 */
+function cbGet(kind){
+  for(var i=0;i<CB.en.length;i++){
+    if(CB.en[i].kind === kind && !CB.en[i].alive) return CB.en[i];
+  }
+  return null;
+}
+function cbMake(kind){
+  var d = cbKindOf(kind);
+  var mat = CB_MAT.clone();
+  var mesh = new THREE.Mesh(d.geo, mat);
+  mesh.visible = false;
+  cbGroup.add(mesh);
+  var e = {kind:kind, mesh:mesh, mat:mat, alive:false, sc:1,
+           form:d.form, isBoss:!!d.boss, ai:d.ai,
+           x:0, z:0, y:0, hp:0, hpMax:0, spd:d.spd, r:d.r, dmg:d.dmg, xp:d.xp,
+           atk:0, kx:0, kz:0, fl:0, hop:Math.random()*6, ph:Math.random()*TAU,
+           st:0, tele:0, tx:0, tz:0, dash:0, warned:0};
+  CB.en.push(e);
+  return e;
+}
+function cbSpawn(kind, x, z){
+  var e = cbGet(kind) || cbMake(kind);
+  var d = cbKindOf(kind);
+  e.alive = true; e.mesh.visible = true;
+  e.x = x; e.z = z;
+  /* 血量随玩家等级微涨 —— 不涨的话升到十级全场都是纸糊的 */
+  e.hpMax = d.hp * (1 + (CB.lv-1)*0.09);
+  e.hp = e.hpMax;
+  e.kx = 0; e.kz = 0; e.fl = 0; e.atk = 0; e.st = 1.6; e.tele = 0; e.dash = 0; e.warned = 0;
+  /* 视觉放大约 1.2 倍、判定同步放大 —— 图上小到读不出的怪等于不存在 */
+  e.sc = d.boss ? 1.55 : (1.34 + Math.random()*0.32);
+  e.r  = d.r * (d.boss ? 1.22 : 1.34);
+  e.y = groundYAt(CB.is, x, z);
+  e.mesh.position.set(x, e.y, z);
+  e.mesh.scale.setScalar(e.sc);
+  e.mat.emissive.setRGB(0,0,0);
+  return e;
+}
+function cbSpawnEdge(kind){
+  var is = CB.is, a = Math.random()*TAU;
+  var rf = 0.60 + Math.random()*0.22;
+  var R = Rat(is.shape, a);
+  var x = is.x + Math.cos(a)*R*rf*is.shape.sx;
+  var z = is.z + Math.sin(a)*R*rf*is.shape.sz;
+  return cbSpawn(kind, x, z);
+}
+/* 出怪配比：前两波只上两种基础怪（让玩家先认形），之后三选一。
+   权重按形态给，不按岛上写死 —— 快速型越多越逼走位，漂浮型越多越考读招 */
+/* ?mob=0|1|2|b 强制只出某一种 —— 查造型 / 调 AI 时不用等它随机刷 */
+var CB_FORCE_MOB = (function(){
+  var m = location.search.match(/[?&]mob=([0-2b])/);
+  return m ? m[1] : null;
+})();
+function cbPickKind(){
+  var id = CB.is.cfg.id;
+  if(CB_FORCE_MOB !== null) return id + ':' + CB_FORCE_MOB;
+  var r = Math.random();
+  if(CB.wave < 3) return id + ':' + (r < 0.62 ? '0' : '1');
+  if(r < 0.40) return id + ':0';
+  if(r < 0.70) return id + ':1';
+  return id + ':2';
+}
+/* 换岛清理：把不属于本岛族的隐藏 mesh 从场景摘掉，避免七岛走一圈堆一屋子空物体 */
+function cbPrunePool(){
+  var id = CB.is ? CB.is.cfg.id : 'gate';
+  for(var i=CB.en.length-1; i>=0; i--){
+    var e = CB.en[i];
+    if(e.alive) continue;
+    if(e.kind.indexOf(id + ':') === 0) continue;
+    cbGroup.remove(e.mesh);
+    e.mat.dispose();
+    CB.en.splice(i, 1);
+  }
+}
+
+/* ---------- 余烬 / 碎片 / 预兆环 ---------- */
+function cbBuildEmbers(){
+  var g = icoG(0.0052, 0);
+  for(var i=0;i<CB_EMB_MAX;i++){
+    var mat = new THREE.MeshBasicMaterial({color:0xf3c766, transparent:true, opacity:0.95});
+    mat.color.convertSRGBToLinear();
+    var m = new THREE.Mesh(g, mat);
+    m.visible = false;
+    cbGroup.add(m);
+    CB.em.push({mesh:m, mat:mat, on:false, x:0, z:0, y:0, val:1, pull:false, ph:Math.random()*TAU});
+  }
+}
+function cbBuildBurst(){
+  var g = icoG(0.0036, 0);
+  for(var i=0;i<26;i++){
+    var mat = new THREE.MeshBasicMaterial({color:0x9fd8e8, transparent:true, opacity:0, depthWrite:false});
+    mat.color.convertSRGBToLinear();
+    var m = new THREE.Mesh(g, mat);
+    m.visible = false;
+    cbGroup.add(m);
+    CB.burst.push({mesh:m, mat:mat, on:false, x:0, y:0, z:0, vx:0, vy:0, vz:0, life:0});
+  }
+}
+function cbBuildRing(){
+  var g = new THREE.RingGeometry(0.86, 1.0, 28);
+  g.rotateX(-Math.PI/2);
+  var mat = new THREE.MeshBasicMaterial({color:0xff5a38, transparent:true, opacity:0,
+    side:THREE.DoubleSide, depthWrite:false});
+  mat.color.convertSRGBToLinear();   /* 不转就会被当线性值再编码一次 → 发白的珊瑚粉 */
+  var m = new THREE.Mesh(g, mat);
+  m.visible = false; m.renderOrder = 3;
+  cbGroup.add(m);
+  CB.ring = {mesh:m, mat:mat};
+}
+function cbBurst(x, z, n){
+  var y0 = groundYAt(CB.is, x, z) + 0.014;
+  for(var i=0, k=0; i<CB.burst.length && k<n; i++){
+    var b = CB.burst[i];
+    if(b.on) continue;
+    k++;
+    var a = Math.random()*TAU, sp = 0.10 + Math.random()*0.22;
+    b.on = true; b.life = 0.30 + Math.random()*0.18;
+    b.x = x; b.y = y0; b.z = z;
+    b.vx = Math.cos(a)*sp; b.vz = Math.sin(a)*sp; b.vy = 0.16 + Math.random()*0.22;
+    b.mesh.visible = true;
+    b.mesh.position.set(x, y0, z);
+    b.mesh.scale.setScalar(1);
+    b.mat.opacity = 1;
+  }
+}
+function cbDrop(x, z, val){
+  for(var i=0;i<CB.em.length;i++){
+    var em = CB.em[i];
+    if(em.on) continue;
+    em.on = true; em.pull = false; em.val = val;
+    em.x = x + (Math.random()-0.5)*0.026;
+    em.z = z + (Math.random()-0.5)*0.026;
+    em.y = groundYAt(CB.is, em.x, em.z) + 0.020;
+    em.mesh.visible = true;
+    em.mesh.position.set(em.x, em.y, em.z);
+    return;
+  }
+}
+
+/* ---------- 音效 ---------- */
+function cbSfx(kind){
+  if(!SND_ON) return;
+  var ac = acGet();
+  if(!ac) return;
+  if(ac.state === 'suspended'){ try{ ac.resume(); }catch(_e){} }
+  var t0 = ac.currentTime;
+  function tone(f0, f1, dur, vol, type){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(f0, t0);
+    if(f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur*0.75);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  if(kind === 'hit')       tone(330, 190, 0.070, 0.026, 'square');
+  else if(kind === 'kill') tone(196, 118, 0.130, 0.034, 'triangle');
+  else if(kind === 'hurt') tone(150,  92, 0.200, 0.048, 'sawtooth');
+  else if(kind === 'lv'){  tone(523, 784, 0.180, 0.042); tone(784, 1046, 0.220, 0.028); }
+  else if(kind === 'dash') tone(620, 900, 0.090, 0.022, 'sine');
+  else if(kind === 'tell') tone(240, 310, 0.150, 0.026, 'sine');
+  else if(kind === 'slam') tone( 92,  46, 0.300, 0.055, 'sawtooth');
+  else if(kind === 'die')  tone(300,  88, 0.520, 0.050, 'sawtooth');
+}
+
+/* ---------- HUD ---------- */
+var _cbEl = null;
+function cbDom(){
+  if(_cbEl) return _cbEl;
+  _cbEl = {
+    hud:    document.getElementById('cbt'),
+    hpBox:  document.getElementById('cbtHpBox'),
+    hp:     document.getElementById('cbtHp'),
+    xp:     document.getElementById('cbtXp'),
+    lv:     document.getElementById('cbtLv'),
+    sk:     document.getElementById('cbtSk'),
+    wave:   document.getElementById('cbtWave'),
+    bossName: document.getElementById('cbtBossName'),
+    boss:   document.getElementById('cbtBoss'),
+    bossHp: document.getElementById('cbtBossHp'),
+    dash:   document.getElementById('cbDash'),
+    up:     document.getElementById('cbUp'),
+    cards:  document.getElementById('cbCards'),
+    to:     document.getElementById('cbtTo')
+  };
+  return _cbEl;
+}
+var cbToTimer = 0;
+function cbToast(msg){
+  var d = cbDom();
+  if(!d.to) return;
+  d.to.textContent = msg;
+  d.to.classList.add('on');
+  clearTimeout(cbToTimer);
+  cbToTimer = setTimeout(function(){ d.to.classList.remove('on'); }, 2100);
+}
+function cbUI(){
+  var d = cbDom();
+  if(!d.hp) return;
+  var hpk = Math.max(0, CB.hp / CB.hpMax);
+  d.hp.style.width = (hpk*100).toFixed(1) + '%';
+  if(hpk < 0.32) d.hpBox.classList.add('low'); else d.hpBox.classList.remove('low');
+  d.xp.style.width = (Math.min(1, CB.xp / CB.xpNeed)*100).toFixed(1) + '%';
+  d.lv.textContent = 'LV ' + CB.lv;
+  d.wave.textContent = CB.bossDown ? '已退' : ('潮 ' + (CB.wave < 10 ? '0'+CB.wave : CB.wave));
+  if(d.sk && d.sk.textContent !== CB.skStr) d.sk.textContent = CB.skStr;
+  if(CB.boss && CB.boss.alive){
+    d.bossHp.style.width = Math.max(0, CB.boss.hp / CB.boss.hpMax * 100).toFixed(1) + '%';
+  }
+  if(CB.dashCd <= 0) d.dash.classList.add('rdy'); else d.dash.classList.remove('rdy');
+}
+
+/* 这岛的印到手了没有 —— 「第一次上岛打一仗，之后留给你看风景」靠它判断 */
+function cbSealGot(is){
+  if(!SEAL_ON) return false;
+  var rec = sealById[is.cfg.id];
+  return !!(rec && rec.got);
+}
+
+/* ---------- 开始 / 结束 ---------- */
+function cbStart(is){
+  if(CB.on) return;
+  CB.on = true; CB.is = is; CB.paused = false;
+  CB.hpMax = 100; CB.hp = 100;
+  /* 存档恢复：等级 / 经验原样带回；?lv=<n> 调试预设优先级更高 */
+  CB.lv = CB_LV0 > 1 ? CB_LV0 : SV.lv;
+  CB.xp = CB_LV0 > 1 ? 0 : SV.xp;
+  CB.xpNeed = Math.round(6 + CB.lv*3.4);
+  CB.dmg = 7; CB.atkRate = 0.62; CB.atkCd = 0; CB.knock = 1;
+  /* ?lv=<n> 预设等级：数值也一起抬，否则「十级」只是数字变大、打怪还是七点伤害，
+     拿它测岛主血量根本测不动。这条只在调试时走，正式档用下面的选卡重放。 */
+  if(CB_LV0 > 1){
+    CB.dmg = 7 * Math.pow(1.2, CB_LV0-1);
+    CB.hpMax += 25*(CB_LV0-1); CB.hp = CB.hpMax;
+  }
+  CB.spd = 1; CB.pickR = 0.14;
+  /* 把每一次升级选过的卡重新打上去。存次数不存结果，平衡改了老档也跟得上 */
+  CB.upPicks = {};
+  var _ups = (CB_LV0 > 1) ? {} : SV.ups;
+  for(var _uk in _ups){
+    var _un = Math.max(0, Math.min(20, parseInt(_ups[_uk],10) || 0));
+    for(var _ui=0; _ui<_un; _ui++) cbApplyUpRaw({k:_uk}, true);
+    if(_un) CB.upPicks[_uk] = _un;
+  }
+  CB.fightT = 0; CB.wave = 0; CB.nextWave = 1.4;
+  CB.boss = null; CB.bossDown = false; CB.bossIn = CB_BOSSNOW ? 1.0 : 96;
+  CB.dead = false; CB.deadT = 0;
+  CB.clock = 0; CB.invUntil = 1.0;   /* 起手给 1 秒保护，别一上来就被围死 */
+  CB.dashCd = 0; CB.hitStop = 0; CB.swing = 0; CB.kills = 0; CB.atkN = 0; CB.hurtN = 0;
+  CB.tryN = 0; CB.hurtCall = 0; CB.hurtBlock = 0; CB.lastInv = 0;
+  /* 每岛一套怪：主题懒建，第一次进这座岛才长它的 4 个几何 */
+  CB.theme = cbTheme(is.cfg.id);
+  cbPrunePool();
+  cbSkillInit();
+  cbRecalc();
+  /* 战斗机位：漫游机位看的是整座岛，打怪时人只有几像素 —— 必须收近。
+     半径砍到一半、俯角抬到 0.72（树高 0.28，机位一低就被树冠糊住）。
+     两个值都存下来，cbStop 原样还回去。 */
+  CB.camZ = wZoomT; CB.camPhi = wPhiT;
+  /* 手机屏窄，同样的半径能看到的范围更少 —— 再收一档 */
+  /* 竖屏横向视野窄，同样的半径能看到的宽度只有一半 —— 但打架只需要看清身边 0.6 范围，
+     退太远人只有几像素：0.62 实测既能看清怪、又不至于把远处的来袭挡在屏幕外 */
+  if(wZoomT > 0){ wZoomT *= (camera.aspect < 0.9 ? 0.62 : 0.74); }
+  /* 只跳掉一半过渡距离：全跳会生硬，不跳则要 1 秒才看得清 */
+  if(wZoom > 0) wZoom = Math.min(wZoom, wZoomT*1.55);
+  wPhiT = Math.min(wPhiT, 0.62);
+  zoom = Math.min(zoom, wZoomT);
+  if(hintEl) hintEl.style.opacity = '0';
+  var d = cbDom();
+  if(d.hud) d.hud.classList.add('on');
+  if(d.dash) d.dash.classList.add('on');
+  if(d.boss) d.boss.classList.remove('on');
+  if(d.up) d.up.classList.remove('on');
+  cbToTimer && clearTimeout(cbToTimer);
+  if(d.to) d.to.classList.remove('on');
+  if(cbWeapon) cbWeapon.visible = true;
+  /* 地标压在岛心，战斗机位下一抬头就是一根大石梁 —— 战斗期间先收起来 */
+  if(CB.is && CB.is.lm) CB.is.lm.visible = false;
+  cbUI();
+  cbToast(CB.theme.call);
+
+  /* 出图 / 验证用：无头环境 rAF 帧数不足以让计时自己跑到，直接摆出来。
+     ?spawn=<n> 在小人四周摆 n 只；?boss=1 立刻让潮主上岸。 */
+  var sm = location.search.match(/[?&]spawn=(\d+)/);
+  if(sm){
+    var sn = Math.min(20, parseInt(sm[1], 10));
+    var px0 = walker.position.x, pz0 = walker.position.z;
+    for(var si=0; si<sn; si++){
+      var aa = si/sn*TAU + 0.3;
+      /* 摆怪时按 0/1/2 轮着来 —— 这样一张图就能把这一岛的三种杂兵全看到 */
+      var kk = (CB_FORCE_MOB !== null) ? CB_FORCE_MOB : ('' + (si%3));
+      cbSpawn(is.cfg.id + ':' + kk, px0 + Math.cos(aa)*0.17, pz0 + Math.sin(aa)*0.17);
+    }
+    CB.wave = Math.max(CB.wave, 4);
+    cbUI();
+  }
+  /* ?skill=1 直接把七印技能全开（调技能手感用，不影响正式流程） */
+  if(/[?&]skill=1/.test(location.search)){
+    for(var qi=0;qi<CB_SK.length;qi++) CB.sk[CB_SK[qi].id] = true;
+    cbSkillStr(); cbRecalc(); cbUI();
+  }
+  if(CB_BOSSNOW) cbSpawnBoss();
+  CB.lvupDbg = /[?&]lvup=1/.test(location.search);
+  if(/[?&]die=1/.test(location.search)){ CB.hp = 8; cbUI(); }
+}
+function cbStop(){
+  if(!CB.on) return;
+  CB.on = false; CB.paused = false;
+  CB.dead = false; CB.boss = null;
+  var d = cbDom();
+  if(d.hud) d.hud.classList.remove('on');
+  if(d.dash) d.dash.classList.remove('on');
+  if(d.boss) d.boss.classList.remove('on');
+  if(d.up) d.up.classList.remove('on');
+  if(d.to) d.to.classList.remove('on');
+  for(var i=0;i<CB.en.length;i++){ CB.en[i].alive = false; CB.en[i].mesh.visible = false; }
+  for(var j=0;j<CB.em.length;j++){ CB.em[j].on = false; CB.em[j].mesh.visible = false; }
+  if(CB.ring) CB.ring.mesh.visible = false;
+  if(CB.shRing) CB.shRing.mesh.visible = false;
+  for(var w=0;w<CB.warn.length;w++){ CB.warn[w].on = false; CB.warn[w].mesh.visible = false; }
+  CB.shield = 0; CB.standT = 0;
+  walkSpd = CB_BASE_SPD;
+  if(CB.camZ > 0){ wZoomT = CB.camZ; wPhiT = CB.camPhi; }
+  if(walker) walker.rotation.z = 0;
+  if(armR){ armR.rotation.x = 0; armR.rotation.z = 0.17; }
+  if(cbWeapon) cbWeapon.visible = false;
+  if(CB.is && CB.is.lm) CB.is.lm.visible = true;
+}
+
+/* ---------- 升级三选一 ---------- */
+var CB_UP = [
+  {k:'dmg',   t:'锋利', s:'伤害 +20%'},
+  {k:'rate',  t:'迅捷', s:'出手快 15%'},
+  {k:'hp',    t:'坚韧', s:'生命上限 +25，立刻回满'},
+  {k:'spd',   t:'轻身', s:'移动快 10%'},
+  {k:'pick',  t:'拾荒', s:'余烬磁吸范围 +40%'},
+  {k:'knock', t:'重击', s:'击退更强，能推开包围'}
+];
+function cbShowUp(){
+  CB.paused = true;
+  var pool = CB_UP.slice(), pick = [];
+  while(pick.length < 3 && pool.length){
+    pick.push(pool.splice(Math.floor(Math.random()*pool.length), 1)[0]);
+  }
+  var h = '';
+  for(var i=0;i<pick.length;i++){
+    h += '<button type="button" class="cbcard" data-i="'+i+'"><i>0'+(i+1)+'</i><b>'
+       + pick[i].t + '</b><span>' + pick[i].s + '</span></button>';
+  }
+  var d = cbDom();
+  d.cards.innerHTML = h;
+  d.up.classList.add('on');
+  var btns = d.cards.querySelectorAll('.cbcard');
+  for(var j=0;j<btns.length;j++){
+    btns[j].addEventListener('click', function(){
+      cbApplyUp(pick[parseInt(this.getAttribute('data-i'), 10)]);
+    });
+  }
+}
+/* replay=true 是读档重放：只改数值，不记次数、不碰 UI */
+function cbApplyUpRaw(u, replay){
+  if(u.k === 'dmg')       CB.dmg *= 1.20;
+  else if(u.k === 'rate') CB.atkRate *= 0.85;
+  else if(u.k === 'hp'){  CB.hpMax += 25; CB.hp = CB.hpMax; }
+  else if(u.k === 'spd')  CB.spd *= 1.10;
+  else if(u.k === 'pick') CB.pickR *= 1.40;
+  else if(u.k === 'knock')CB.knock *= 1.45;
+  if(!replay) CB.upPicks[u.k] = (CB.upPicks[u.k] || 0) + 1;
+}
+function cbApplyUp(u){
+  cbApplyUpRaw(u);
+  cbRecalc();
+  CB.paused = false;
+  svSave();
+  if(!CB.on) return;
+  cbDom().up.classList.remove('on');
+  CB.invUntil = Math.max(CB.invUntil, CB.clock + 0.7);
+  cbUI();
+}
+function cbGain(v){
+  CB.xp += v;
+  if(CB.xp >= CB.xpNeed){
+    CB.xp -= CB.xpNeed;
+    CB.lv++;
+    CB.xpNeed = Math.round(6 + CB.lv*3.4);
+    svSave();          /* 升级当场就存，没选卡就刷新也只丢一张卡，不丢等级 */
+    cbSfx('lv');
+    cbShowUp();
+  }
+}
+
+/* ---------- 伤害 ---------- */
+function cbDamage(e, dmg, noStop){
+  e.hp -= dmg;
+  e.fl = 1;
+  var dx = e.x - walker.position.x, dz = e.z - walker.position.z;
+  var d = Math.hypot(dx, dz) || 1;
+  e.kx += dx/d * 0.22 * CB.knock;
+  e.kz += dz/d * 0.22 * CB.knock;
+  /* 反伤是「顺带」发生的，不该再顿一次帧 —— 一帧里连顿两次会像掉帧 */
+  if(!noStop) CB.hitStop = Math.max(CB.hitStop, 0.032);
+  if(e.hp <= 0) cbKill(e); else cbSfx('hit');
+}
+function cbKill(e){
+  e.alive = false;
+  e.mesh.visible = false;
+  if(CB.target === e) CB.target = null;
+  var isBoss = !!e.isBoss;
+  cbBurst(e.x, e.z, isBoss ? 20 : 7);
+  cbSfx('kill');
+  if(isBoss){
+    CB.bossDown = true; CB.boss = null;
+    CB.hitStop = 0.16;
+    cbDom().boss.classList.remove('on');
+    cbWin();
+  } else {
+    cbDrop(e.x, e.z, e.xp);
+    CB.kills++;
+    if(CB.sk.torii && Math.random() < 0.35){
+      CB.dashCd = 0;               /* 羽化：杀一只就能再闪一次 */
+      cbBurst(e.x, e.z, 3);
+    }
+  }
+}
+function cbHurt(dmg, sx, sz){
+  CB.hurtCall = (CB.hurtCall||0) + 1;
+  if(CB.clock < CB.invUntil || CB.dead){
+    CB.hurtBlock = (CB.hurtBlock||0) + 1; CB.lastInv = CB.invUntil - CB.clock; return;
+  }
+  /* 门印护盾：整颗伤害吃掉，只掉一层。这是七印里唯一「保命」的东西，
+     所以层数上限压到 2 —— 再多战斗就没有压力了 */
+  if(CB.shield > 0){
+    CB.shield--;
+    CB.invUntil = CB.clock + 0.35;
+    cbSfx('dash');
+    cbBurst(walker.position.x, walker.position.z, 6);
+    CB.shieldFx = 1;
+    return;
+  }
+  CB.hp -= dmg;
+  CB.invUntil = CB.clock + 0.55;
+  CB.hitStop = Math.max(CB.hitStop, 0.05);
+  CB.hurtN++;
+  cbSfx('hurt');
+  /* 被打退一点：让「挨了一下」有物理重量，光掉血数字是感觉不到的 */
+  var dx = walker.position.x - sx, dz = walker.position.z - sz;
+  var d = Math.hypot(dx, dz) || 1;
+  var is = CB.is;
+  var nx = walker.position.x + dx/d*0.026;
+  var nz = walker.position.z + dz/d*0.026;
+  var u = (nx-is.x)/is.shape.sx, v = (nz-is.z)/is.shape.sz;
+  var rf = Math.hypot(u,v) / Rat(is.shape, Math.atan2(v,u));
+  if(rf <= 0.84){ walker.position.x = nx; walker.position.z = nz; }
+  /* 木印荆棘：挨打时反伤贴身的怪。上限 4 只，否则被二十只围住就是无限反伤 */
+  if(CB.sk.houseWood){
+    var pwx = walker.position.x, pwz = walker.position.z, hitN = 0;
+    for(var ti=0; ti<CB.en.length && hitN<4; ti++){
+      var te = CB.en[ti];
+      if(!te.alive) continue;
+      if(Math.hypot(te.x-pwx, te.z-pwz) < 0.17){ cbDamage(te, 8, true); hitN++; }
+    }
+  }
+  if(CB.hp <= 0){ CB.hp = 0; cbDie(); }
+}
+function cbDie(){
+  CB.dead = true; CB.deadT = 0; CB.invUntil = 0; CB.swing = 0;
+  walker.rotation.z = 0;
+  cbToast('潮水退了');
+  cbSfx('die');
+}
+function cbStepDead(dt){
+  CB.deadT += dt;
+  /* 倒下：绕身体前倾，不做位移 —— 姿势错了比没姿势更像 bug */
+  walker.rotation.z = Math.min(1.24, CB.deadT*7);
+  if(CB.deadT < 0.95) return;
+  /* 原地重生：满血、清掉贴身怪、短暂无敌。不回岛滩、不掉等级 */
+  CB.dead = false;
+  CB.hp = CB.hpMax;
+  CB.invUntil = CB.clock + 1.5;
+  walker.rotation.z = 0;
+  var px = walker.position.x, pz = walker.position.z;
+  for(var i=0;i<CB.en.length;i++){
+    var e = CB.en[i];
+    if(!e.alive || e.isBoss) continue;
+    if(Math.hypot(e.x-px, e.z-pz) < 0.42){
+      e.alive = false; e.mesh.visible = false;
+      cbBurst(e.x, e.z, 4);
+    }
+  }
+  cbToast('站起来');
+  cbSfx('lv');
+}
+
+/* ---------- 闪避 ---------- */
+function cbDashNow(){
+  if(!CB.on || CB.paused || CB.dead) return;
+  if(CB.dashCd > 0) return;
+  var inp = walkInput(), fx, fz;
+  if(inp.m > 0.05){
+    fx = -Math.sin(theta)*inp.f + Math.cos(theta)*inp.r;
+    fz = -Math.cos(theta)*inp.f - Math.sin(theta)*inp.r;
+    var m = Math.hypot(fx, fz) || 1; fx /= m; fz /= m;
+  } else {
+    fx = Math.sin(walker.rotation.y);
+    fz = Math.cos(walker.rotation.y);
+  }
+  var is = CB.is;
+  var nx = walker.position.x + fx*0.112;
+  var nz = walker.position.z + fz*0.112;
+  var u = (nx-is.x)/is.shape.sx, v = (nz-is.z)/is.shape.sz;
+  var rf = Math.hypot(u,v) / Rat(is.shape, Math.atan2(v,u));
+  if(rf > 0.84){ var kb = 0.84/rf; nx = is.x + (nx-is.x)*kb; nz = is.z + (nz-is.z)*kb; }
+  walker.position.x = nx; walker.position.z = nz;
+  walker.rotation.y = Math.atan2(fx, fz);
+  CB.dashCd = CB.dashMax || 1.25;
+  CB.invUntil = Math.max(CB.invUntil, CB.clock + 0.30);
+  cbSfx('dash');
+}
+
+/* ---------- 潮主 ---------- */
+function cbSpawnBoss(){
+  var is = CB.is, a = Math.random()*TAU, R = Rat(is.shape, a);
+  /* 出场点取「玩家背后 0.34」而不是岛缘：岛缘走过来要半分钟，
+    潮主亮相的意义是立刻改变节奏，不是让玩家等它 */
+  var pxw = walker.position.x, pzw = walker.position.z;
+  var x = pxw + Math.cos(a)*0.26*is.shape.sx;
+  var z = pzw + Math.sin(a)*0.26*is.shape.sz;
+  var e = cbSpawn(is.cfg.id + ':b', x, z);
+  e.st = 2.0;
+  CB.boss = e;
+  var d0 = cbDom();
+  d0.boss.classList.add('on');
+  d0.bossHp.style.width = '100%';
+  if(d0.bossName) d0.bossName.textContent = CB.theme.bn;
+  cbToast(CB.theme.bn + ' 来了');
+  cbSfx('tell');
+}
+function cbSlam(x, z){
+  cbSfx('slam');
+  var d = Math.hypot(walker.position.x - x, walker.position.z - z);
+  if(d < 0.235) cbHurt(20, x, z);
+  cbBurst(x, z, 9);
+}
+function cbStepBoss(e, dt, px, pz, d){
+  e.st -= dt;
+  if(e.tele > 0){
+    e.tele -= dt;
+    var k = 1 - Math.max(0, e.tele) / 0.78;
+    var r = 0.235 * (0.34 + 0.66*k);
+    var ring = CB.ring;
+    ring.mesh.visible = true;
+    ring.mesh.position.set(e.tx, groundYAt(CB.is, e.tx, e.tz) + 0.004, e.tz);
+    ring.mesh.scale.setScalar(r);
+    ring.mat.opacity = 0.42 + 0.46*k + (k > 0.76 ? Math.sin(performance.now()*0.035)*0.16 : 0);
+    if(e.tele <= 0){ ring.mesh.visible = false; cbSlam(e.tx, e.tz); }
+    return;                       /* 蓄力时它站住 —— 这是留给玩家读招的窗口 */
+  }
+  if(e.st <= 0){
+    e.st = 3.6; e.tele = 0.78;
+    e.tx = px + (Math.random()-0.5)*0.05;
+    e.tz = pz + (Math.random()-0.5)*0.05;
+    cbSfx('tell');
+    return;
+  }
+  if(d > 0.085){
+    e.x += (px-e.x)/d * e.spd * dt;
+    e.z += (pz-e.z)/d * e.spd * dt;
+  }
+}
+
+/* ---------- 每帧：敌人 ---------- */
+function cbStepEnemy(e, dt, px, pz){
+  var dx = px - e.x, dz = pz - e.z;
+  var d = Math.hypot(dx, dz) || 1;
+
+  if(e.isBoss){
+    cbStepBoss(e, dt, px, pz, d);
+  } else {
+    /* 停在「一圈」的距离上，不往身上钻 —— 贴脸既看不出个体，
+       玩家也没有躲避的空间；怪围成一圈才有被包围的压迫感 */
+    var stopD = e.r + 0.016;
+    var sp = e.spd * (d < stopD + 0.012 ? (d < stopD*0.8 ? -0.25 : 0.06) : 1);
+    /* 三种 AI：追（chase）/ 抽冷子冲刺（dart）/ 侧向绕行（drift）。
+       同一个形态换 AI 就是另一种怪 —— 七岛 21 只杂兵不用 21 套行为代码。 */
+    if(e.ai === 'dart'){
+      e.st -= dt;
+      if(e.dash > 0){
+        e.dash -= dt;
+        sp = e.spd * 2.9;
+      } else if(e.st <= 0){
+        e.dash = 0.42; e.st = 1.4 + Math.random()*0.7;
+        if(d < 0.42) cbSfx('tell');
+      } else {
+        sp = e.spd * 0.12;      /* 蓄力时几乎不动 —— 冲刺前的「定」本身就是预告 */
+      }
+    } else if(e.ai === 'drift'){
+      var tx = -dz/d, tz = dx/d;
+      e.x += (dx/d*0.58 + tx*0.72) * e.spd * dt;
+      e.z += (dz/d*0.58 + tz*0.72) * e.spd * dt;
+      sp = 0;
+    }
+    if(sp !== 0){
+      e.x += dx/d * sp * dt;
+      e.z += dz/d * sp * dt;
+    }
+  }
+
+  e.x += e.kx * dt; e.z += e.kz * dt;
+  var kd = Math.max(0, 1 - dt*7.5);
+  e.kx *= kd; e.kz *= kd;
+
+  /* 不出岛 */
+  var is = CB.is;
+  var u = (e.x-is.x)/is.shape.sx, v = (e.z-is.z)/is.shape.sz;
+  var rf = Math.hypot(u,v) / Rat(is.shape, Math.atan2(v,u));
+  if(rf > 0.87){
+    var kb = 0.87/rf;
+    e.x = is.x + (e.x-is.x)*kb;
+    e.z = is.z + (e.z-is.z)*kb;
+  }
+
+  /* 够得着就咬：判定比停步距离略宽，站定了也能咬到 */
+  e.atk -= dt;
+  if(e.atk <= 0 && d < e.r + 0.072){
+    CB.tryN = (CB.tryN||0) + 1;
+    CB.lastInv = CB.invT;
+    cbHurt(e.dmg, e.x, e.z);
+    e.atk = e.isBoss ? 1.4 : 1.15;
+  }
+
+  /* 表现：转向、呼吸挤压、贴地 */
+  var ty = Math.atan2(dx, dz);
+  e.mesh.rotation.y += angDiff(ty, e.mesh.rotation.y) * Math.min(1, dt*6);
+  e.hop += dt * (3.0 + e.spd*46);
+  var sq = Math.sin(e.hop) * (e.form === 'floater' ? 0.055 : 0.10);
+  e.mesh.scale.set(e.sc*(1 - sq*0.42), e.sc*(1 + sq), e.sc*(1 - sq*0.42));
+  var gy = groundYAt(is, e.x, e.z);
+  var lift = (e.form === 'floater')
+    ? 0.013 + Math.sin(e.hop*0.40 + e.ph)*0.004
+    : Math.abs(Math.sin(e.hop))*0.0018;
+  e.y = gy;
+  e.mesh.position.set(e.x, gy + lift, e.z);
+
+  if(e.fl > 0){
+    e.fl = Math.max(0, e.fl - dt*14.0);
+    var k2 = e.fl * e.fl * 0.55;
+    e.mat.emissive.setRGB(k2, k2, k2);
+  }
+}
+/* 互相推开：不做的话二十只怪会叠成一个点，看着像一只大怪 */
+function cbSeparate(){
+  var n = CB.en.length;
+  for(var i=0;i<n;i++){
+    var a = CB.en[i];
+    if(!a.alive || a.isBoss) continue;
+    for(var j=i+1;j<n;j++){
+      var b = CB.en[j];
+      if(!b.alive || b.isBoss) continue;
+      var dx = b.x-a.x, dz = b.z-a.z;
+      var dd = Math.hypot(dx, dz);
+      var minD = a.r + b.r;
+      if(dd > 1e-5 && dd < minD){
+        var push = (minD - dd) * 0.5;
+        dx /= dd; dz /= dd;
+        a.x -= dx*push; a.z -= dz*push;
+        b.x += dx*push; b.z += dz*push;
+      }
+    }
+  }
+}
+
+/* ---------- 每帧：余烬 / 碎片 / 手臂 ---------- */
+function cbGather(dt, px, pz){
+  for(var i=0;i<CB.em.length;i++){
+    var em = CB.em[i];
+    if(!em.on) continue;
+    var dx = px - em.x, dz = pz - em.z;
+    var d = Math.hypot(dx, dz) || 1;
+    if(d < CB.pickR*2.2) em.pull = true;
+    if(em.pull){
+      var sp = 0.60 + 0.85*Math.max(0, 1 - d/0.42);
+      em.x += dx/d*sp*dt;
+      em.z += dz/d*sp*dt;
+    }
+    em.y = groundYAt(CB.is, em.x, em.z) + 0.020 + Math.sin(performance.now()*0.004 + em.ph)*0.0035;
+    em.mesh.position.set(em.x, em.y, em.z);
+    em.mesh.rotation.y += dt*2.4;
+    if(d < 0.024){
+      em.on = false; em.mesh.visible = false;
+      cbGain(em.val);
+      if(CB.paused) return;
+    }
+  }
+}
+function cbStepFx(t, dt){
+  var i, b;
+  for(i=0;i<CB.burst.length;i++){
+    b = CB.burst[i];
+    if(!b.on) continue;
+    b.life -= dt;
+    if(b.life <= 0){ b.on = false; b.mesh.visible = false; continue; }
+    b.vy -= 0.95*dt;
+    b.x += b.vx*dt; b.y += b.vy*dt; b.z += b.vz*dt;
+    b.mesh.position.set(b.x, b.y, b.z);
+    b.mesh.scale.setScalar(Math.max(0.12, b.life/0.42));
+    b.mat.opacity = Math.min(1, b.life*3.4);
+  }
+  /* 挥击：手臂抬起来再砸下去。低模能做的「有力量感」的动作只有这一个方向 */
+  if(CB.swing > 0){
+    CB.swing -= dt;
+    var k = Math.max(0, Math.min(1, CB.swing / 0.26));
+    var s = Math.sin(k*Math.PI);
+    if(armR){ armR.rotation.x = -2.30*s; armR.rotation.z = 0.17 + 0.55*s; }
+    if(armL){ armL.rotation.x =  0.48*s; }
+  } else if(armR && CB.on){
+    armR.rotation.z = 0.17;
+  }
+}
+
+/* ============================================================================
+   七印技能
+   ----------------------------------------------------------------------------
+   规则：哪枚印到手（走近盖的、还是打岛主掉的都算），对应技能就永久开启。
+   全部做成被动 / 触发，不加按键 —— 这套战斗只有摇杆 + 一颗闪避，
+   再来一个按键手机就没法玩了。
+   ========================================================================== */
+var CB_SK = [
+  {id:'gate',      ch:'门', nm:'护盾', d:'每 7 秒补一层护盾，挡下一次伤害'},
+  {id:'houseBlue', ch:'蓝', nm:'潮息', d:'每秒自动回复 1.2 生命'},
+  {id:'windmill',  ch:'风', nm:'顺风', d:'移速 +18%，闪避冷却 -35%'},
+  {id:'lookout',   ch:'望', nm:'远望', d:'攻击范围 +18%，怪逼近时地面亮环'},
+  {id:'houseWood', ch:'木', nm:'荆棘', d:'挨打时反伤贴身怪物 8 点'},
+  {id:'pavilion',  ch:'亭', nm:'静息', d:'站定 1 秒后每秒回复 5 生命'},
+  {id:'torii',     ch:'鸟', nm:'羽化', d:'击杀有 35% 概率立刻重置闪避'}
+];
+function cbSkillName(id){
+  for(var i=0;i<CB_SK.length;i++) if(CB_SK[i].id === id) return CB_SK[i].nm;
+  return '印';
+}
+function cbSkillStr(){
+  var str = '';
+  for(var i=0;i<CB_SK.length;i++) if(CB.sk[CB_SK[i].id]) str += CB_SK[i].ch;
+  CB.skStr = str;      /* HUD 上只列已点亮的印，空着的没有意义 */
+  return str;
+}
+function cbSkillInit(){
+  CB.sk = {}; CB.shield = 0; CB.shieldCd = 0.15; CB.standT = 0;
+  for(var i=0;i<CB_SK.length;i++){
+    var s = CB_SK[i], rec = sealById[s.id];
+    CB.sk[s.id] = !!(SEAL_ON && rec && rec.got);
+  }
+  cbSkillStr();
+}
+/* 印刚到手时不用重启战斗：重算一遍就能用 */
+function cbSkillRefresh(){ cbSkillInit(); cbRecalc(); cbUI(); }
+/* 技能与升级共同推导的数值，只有一个出口 —— 分散在各处改一定会漏 */
+function cbRecalc(){
+  walkSpd  = CB_BASE_SPD * CB.spd * (CB.sk.windmill ? 1.18 : 1);
+  CB.dashMax = CB.sk.windmill ? 0.82 : 1.25;
+  CB.reach   = CB_REACH * (CB.sk.lookout ? 1.18 : 1);
+}
+
+/* ---------- 望：来袭预警环（4 枚轮转） ---------- */
+function cbBuildWarn(){
+  var g = new THREE.RingGeometry(0.80, 1.0, 18);
+  g.rotateX(-Math.PI/2);
+  for(var i=0;i<4;i++){
+    var mat = new THREE.MeshBasicMaterial({color:0x8fd8e6, transparent:true, opacity:0,
+      side:THREE.DoubleSide, depthWrite:false});
+    mat.color.convertSRGBToLinear();
+    var m = new THREE.Mesh(g, mat);
+    m.visible = false; m.renderOrder = 4;
+    cbGroup.add(m);
+    CB.warn.push({mesh:m, mat:mat, on:false, x:0, z:0, life:0});
+  }
+}
+function cbWarnRing(x, z){
+  for(var i=0;i<CB.warn.length;i++){
+    var w = CB.warn[i];
+    if(w.on) continue;
+    w.on = true; w.life = 0.55; w.x = x; w.z = z;
+    w.mesh.visible = true;
+    w.mesh.position.set(x, groundYAt(CB.is, x, z) + 0.005, z);
+    w.mesh.scale.setScalar(0.050);
+    w.mat.opacity = 0.55;
+    return;
+  }
+}
+/* ---------- 门：护盾环（贴在脚下，层数决定亮度） ---------- */
+function cbBuildShield(){
+  var g = new THREE.RingGeometry(0.030, 0.038, 22);
+  g.rotateX(-Math.PI/2);
+  var mat = new THREE.MeshBasicMaterial({color:0xf2cf7a, transparent:true, opacity:0,
+    side:THREE.DoubleSide, depthWrite:false});
+  mat.color.convertSRGBToLinear();
+  var m = new THREE.Mesh(g, mat);
+  m.visible = false; m.renderOrder = 5;
+  cbGroup.add(m);
+  CB.shRing = {mesh:m, mat:mat};
+}
+
+/* 每帧：技能计时 + 视觉。放在敌人步进之前，护盾/回血先结算 */
+function cbSkills(dt, px, pz){
+  /* 门 · 护盾 */
+  if(CB.sk.gate){
+    CB.shieldCd -= dt;
+    if(CB.shieldCd <= 0 && CB.shield < 2){
+      CB.shield++; CB.shieldCd = 7;
+      CB.shieldFx = 1;
+      cbSfx('dash');
+    }
+  }
+  /* 蓝 · 潮息：一直缓慢回 */
+  if(CB.sk.houseBlue && CB.hp < CB.hpMax){
+    CB.hp = Math.min(CB.hpMax, CB.hp + 1.2*dt);
+  }
+  /* 亭 · 静息：站定满 1 秒才回，动了就断 —— 逼玩家学会「拉开再回」 */
+  var mv = walkInput();
+  if(mv.m < 0.06) CB.standT += dt; else CB.standT = 0;
+  if(CB.sk.pavilion && CB.standT > 1 && CB.hp < CB.hpMax){
+    CB.hp = Math.min(CB.hpMax, CB.hp + 5.0*dt);
+  }
+  /* 望 · 远望：怪第一次逼近 0.46 时在它脚下亮一枚环 */
+  if(CB.sk.lookout){
+    for(var i=0;i<CB.en.length;i++){
+      var e = CB.en[i];
+      if(!e.alive || e.warned) continue;
+      if(Math.hypot(e.x-px, e.z-pz) < 0.46){ e.warned = 1; cbWarnRing(e.x, e.z); }
+    }
+  }
+}
+/* 技能视觉：护盾环跟脚、预警环扩散淡出 */
+function cbSkillFx(dt, px, pz){
+  var sh = CB.shRing;
+  if(sh){
+    if(CB.shield > 0){
+      sh.mesh.visible = true;
+      sh.mesh.position.set(px, groundYAt(CB.is, px, pz) + 0.004, pz);
+      var pulse = 0.5 + 0.5*Math.sin(performance.now()*0.006);
+      sh.mat.opacity = (CB.shield >= 2 ? 0.55 : 0.34) + pulse*0.16;
+      var fl = CB.shieldFx || 0;
+      sh.mesh.scale.setScalar(1 + fl*0.55);
+      if(fl > 0) CB.shieldFx = Math.max(0, fl - dt*3.2);
+    } else sh.mesh.visible = false;
+  }
+  for(var i=0;i<CB.warn.length;i++){
+    var w = CB.warn[i];
+    if(!w.on) continue;
+    w.life -= dt;
+    if(w.life <= 0){ w.on = false; w.mesh.visible = false; continue; }
+    var k = 1 - w.life/0.55;
+    w.mesh.scale.setScalar(0.050 + k*0.030);
+    w.mat.opacity = 0.48 * (1 - k);
+  }
+}
+
+/* ---------- 底栏「开战 / 止战」 ---------- */
+/* 只有站在门岛上才有意义；标签跟战斗状态走，类名 on 复用底栏那颗深绿点亮样式 */
+var cbtTog = document.getElementById('cbtTog');
+function cbTogSync(){
+  if(!cbtTog) return;
+  var show = !SNAP && !HERO && walkOn && !!walkIsle;
+  if(cbtTog.hidden !== !show) cbtTog.hidden = !show;
+  var lab = CB.on ? '止战' : '开战';
+  if(cbtTog.textContent !== lab) cbtTog.textContent = lab;
+  if(cbtTog.classList.contains('on') !== CB.on) cbtTog.classList.toggle('on', CB.on);
+}
+if(cbtTog){
+  cbtTog.addEventListener('click', function(){
+    if(CB.on){ CB_MAN = true; cbStop(); cbToast('止战 · 潮水退了'); }
+    else { CB_MAN = false; }        /* 下一帧 cbStep 自己拉起来 */
+    cbTogSync();
+    if(hintEl) hintEl.style.opacity = '0';
+  });
+}
+
+/* ---------- 每帧：主入口 ---------- */
+function cbStep(t, dt){
+  cbTogSync();
+  if(!CB.on){
+    if(!CB_MAN && !SNAP && !HERO && walkOn && walkIsle &&
+       (CB_AUTO || !cbSealGot(walkIsle))){ cbStart(walkIsle); }
+    return;
+  }
+  if(!walkOn || walkIsle !== CB.is){ cbStop(); return; }
+
+  /* 战斗时钟走「真实」dt，不受顿帧影响 —— 时间戳比逐帧累减可靠得多 */
+  CB.clock += dt;
+  /* 顿帧：整帧时间被压扁，命中才有「卡住」的重量 */
+  if(CB.hitStop > 0){ CB.hitStop -= dt; dt *= 0.20; }
+
+  cbStepFx(t, dt);
+  cbSkillFx(dt, walker.position.x, walker.position.z);
+  if(CB.paused){ cbUI(); return; }
+
+  var px = walker.position.x, pz = walker.position.z;
+
+  if(CB.dashCd > 0) CB.dashCd -= dt;
+
+  if(CB.dead){ cbStepDead(dt); cbUI(); return; }
+
+  if(CB.lvupDbg && CB.clock > 0.4){ CB.lvupDbg = false; cbShowUp(); return; }
+
+  cbSkills(dt, px, pz);
+
+  /* 刷怪 */
+  if(!CB.bossDown){
+    CB.fightT += dt;
+    CB.nextWave -= dt;
+    if(CB.nextWave <= 0){
+      CB.nextWave = Math.max(1.5, 3.1 - CB.wave*0.10);
+      var alive = 0;
+      for(var ai=0; ai<CB.en.length; ai++) if(CB.en[ai].alive) alive++;
+      if(alive < CB_CAP){
+        CB.wave++;
+        var num = 1 + (Math.random() < Math.min(0.55, CB.wave*0.055) ? 1 : 0);
+        for(var k=0;k<num;k++) cbSpawnEdge(cbPickKind());
+      }
+    }
+    if(!CB.boss){
+      CB.bossIn -= dt;
+      if(CB.bossIn <= 0) cbSpawnBoss();
+    }
+  }
+
+  /* 自动攻击：最省事也最不容易做砸的「玩家不操作的战斗」。
+     CB.swing 已经在 cbStepFx 里递减过，这里别再减一次（会让挥击快一倍） */
+  CB.atkCd -= dt;
+  if(CB.atkCd <= 0){
+    /* 先续打当前目标：不锁定的话每次打「最近的」，伤害会摊到一圈怪身上，
+       谁都掉一点血、谁都不死，看起来像打不动 */
+    var best = null, bd = 1e9;
+    if(CB.target && CB.target.alive){
+      var dtt = Math.hypot(CB.target.x-px, CB.target.z-pz);
+      if(dtt <= CB.reach + CB.target.r){ best = CB.target; bd = dtt; }
+    }
+    if(!best){
+      for(var i=0;i<CB.en.length;i++){
+        var e0 = CB.en[i];
+        if(!e0.alive) continue;
+        var dd0 = Math.hypot(e0.x-px, e0.z-pz);
+        if(dd0 <= CB.reach + e0.r && dd0 < bd){ bd = dd0; best = e0; }
+      }
+    }
+    CB.target = best;
+    if(best){
+      CB.atkCd = CB.atkRate;
+      CB.swing = 0.26;
+      CB.atkN++;
+      cbDamage(best, CB.dmg);
+      if(!CB.paused) cbFaceTo(best, px, pz);
+    }
+  }
+
+  for(var ei=0; ei<CB.en.length; ei++){
+    if(CB.en[ei].alive) cbStepEnemy(CB.en[ei], dt, px, pz);
+  }
+  cbSeparate();
+  if(!CB.paused) cbGather(dt, px, pz);
+  if(!CB.paused) cbFaceTarget(dt, px, pz);
+
+  cbUI();
+
+  if(CB_DBG){
+    /* 无头环境帧数不足以跑完镜头缓动，直接落位才能看到真实战斗机位 */
+    wZoom = wZoomT; zoom = wZoom; phi = wPhiT;
+    var ldr = document.getElementById('loader');
+    if(ldr) ldr.style.display = 'none';
+    if(!CB_PROBE){ cbUI(); return; }
+    var na = 0, s0 = 'none';
+    for(var di=0;di<CB.en.length;di++){
+      if(!CB.en[di].alive) continue;
+      na++;
+      if(s0 === 'none') s0 = CB.en[di].kind + '@' + CB.en[di].x.toFixed(2) + ',' +
+        CB.en[di].z.toFixed(2) + ' v' + (CB.en[di].mesh.visible?1:0) +
+        ' p' + CB.en[di].mesh.position.x.toFixed(2) + ',' +
+        CB.en[di].mesh.position.y.toFixed(2) + ',' + CB.en[di].mesh.position.z.toFixed(2) +
+        ' s' + CB.en[di].mesh.scale.x.toFixed(3) +
+        ' gp' + (CB.en[di].mesh.parent ? CB.en[di].mesh.parent.name || 'grp' : 'NULL');
+    }
+    var ddx = cbDom();
+    var nd = 9, np = 'none';
+    for(var qi=0;qi<CB.en.length;qi++){
+      if(!CB.en[qi].alive) continue;
+      var qd = Math.hypot(CB.en[qi].x-px, CB.en[qi].z-pz);
+      if(qd < nd){ nd = qd; }
+    }
+    if(ddx.wave) ddx.wave.textContent = 'A' + na + ' K' + CB.kills + ' H' + Math.round(CB.hp) +
+      ' L' + CB.lv + ' atk' + CB.atkN + ' hurt' + CB.hurtN;
+    if(ddx.lv)   ddx.lv.textContent = 'try' + (CB.tryN||0) + ' call' + (CB.hurtCall||0) +
+      ' blk' + (CB.hurtBlock||0) + ' invLeft' + (CB.invUntil - CB.clock).toFixed(2) +
+      ' clk' + CB.clock.toFixed(1) + ' sh' + CB.shield +
+      ' shv' + (CB.shRing && CB.shRing.mesh.visible ? 1 : 0) +
+      ' sk' + (CB.skStr || '-');
+    if(ddx.to)   ddx.to.textContent = 'cam ' + camera.position.x.toFixed(1) + ',' +
+      camera.position.y.toFixed(1) + ',' + camera.position.z.toFixed(1) +
+      ' gv' + (cbGroup.visible?1:0) + ' plot' + cbGroup.parent.name;
+  }
+}
+/* 出手瞬间朝向目标：低模里「看着哪打哪」比动作本身更能读 */
+function cbFaceTo(e, px, pz){
+  walker.rotation.y = Math.atan2(e.x-px, e.z-pz);
+}
+/* 站着不动时，慢慢转向最近的怪 —— 别留后脑勺给危险 */
+function cbFaceTarget(dt, px, pz){
+  if(CB.swing > 0.02) return;
+  var inp = walkInput();
+  if(inp.m > 0.02) return;
+  var best = null, bd = 0.60;
+  for(var i=0;i<CB.en.length;i++){
+    var e = CB.en[i];
+    if(!e.alive) continue;
+    var d = Math.hypot(e.x-px, e.z-pz);
+    if(d < bd){ bd = d; best = e; }
+  }
+  if(!best) return;
+  var tgt = Math.atan2(best.x-px, best.z-pz);
+  walker.rotation.y += angDiff(tgt, walker.rotation.y) * Math.min(1, dt*9);
+}
+
+/* ---------- 胜利 ---------- */
+function cbWin(){
+  var id = CB.is ? CB.is.cfg.id : 'gate';
+  cbToast(CB.theme.win);
+  setTimeout(function(){
+    var sk = sealById[id];
+    if(sk && !sk.got){
+      takeSeal(sk);
+      cbSkillRefresh();               /* 刚拿到的印立刻在本场生效 —— 奖励要当场兑现 */
+      cbToast('得「' + SEAL_CH[id] + '」印 · ' + cbSkillName(id));
+    } else cbToast('这枚印一直握在你手里');
+  }, 950);
+}
+
+/* ---------- 初始化 ---------- */
+/* ?cbdbg=1 关过渡 + 显示探针；?cbdbg=2 只关过渡（出干净图用） */
+var CB_DBGP = (location.search.match(/[?&]cbdbg=(\d)/)||[])[1];
+var CB_DBG = !!CB_DBGP;
+var CB_PROBE = CB_DBGP === '1';
+/* 无头截图的 CSS 过渡不推进（loader 会一直半透明盖着、弹窗永远 opacity 0），
+   调试模式直接把过渡全关掉 */
+if(CB_DBG){
+  var cbNoTr = document.createElement('style');
+  cbNoTr.textContent = '*{transition:none!important;animation:none!important}';
+  document.head.appendChild(cbNoTr);
+}
+cbBuildEmbers();
+cbBuildBurst();
+cbBuildRing();
+cbBuildWarn();
+cbBuildShield();
+(function(){
+  var el = document.getElementById('cbDash');
+  if(!el) return;
+  el.addEventListener('pointerdown', function(e){
+    e.preventDefault(); e.stopPropagation();
+    cbDashNow();
+  });
+})();
+document.addEventListener('keydown', function(e){
+  if(!CB.on || CB.paused) return;
+  var k = e.key || '';
+  if(k === ' ' || k === 'Shift' || e.code === 'Space'){
+    e.preventDefault();
+    if(!e.repeat) cbDashNow();
+  }
+});
+
 /* ============ 渲染循环 ============ */
 var clock = new THREE.Clock();
 function animate(){
@@ -4404,6 +6066,8 @@ function animate(){
   if(autoSpin && !dragging && !camTween) theta += (MODE === 'arch' ? 0.00075 : 0.0010);
   stepLanding();          /* 上岸镜轨每帧覆写相机，必须在 autoSpin 之后 */
   stepWalk(dt);           /* 自由走：同样覆写相机焦点，须在 updateCamera 之前 */
+  cbStep(t, dt);          /* 战斗：只读小人位置，必须在 stepWalk 之后（要覆写手臂） */
+  if(CB_FAST > 1 && CB.on){ for(var cf=1; cf<CB_FAST; cf++) cbStep(t, 0.033); }
   stepVoyage(dt);         /* 跨岛乘船：登船/航行/到港的状态机 */
   updateCamera();
   /* 天穹跟着相机走（永远在球心），海面的浪用同一个时间轴 */
@@ -4811,6 +6475,61 @@ reveal();
     document.getElementById('sealDone').classList.remove('on');
     if(!nightOn) setNight(true);
   });
+
+  var svNote = document.getElementById('svNote');
+  if(svNote && !SV_OK){
+    svNote.textContent = SV_ERR === 'QuotaExceededError'
+      ? '存储已满 · 进度留在本页' : '预览受限 · 进度留在本页';
+  }
+  var svBtn = document.getElementById('svReset');
+  if(svBtn){
+    var armAt = 0, armTimer = 0;
+    svBtn.addEventListener('click', function(){
+      if(Date.now() - armAt > 4000){
+        armAt = Date.now();
+        svBtn.textContent = '确认?'; svBtn.classList.add('arm');
+        clearTimeout(armTimer);
+        armTimer = setTimeout(function(){
+          svBtn.textContent = '重开'; svBtn.classList.remove('arm');
+        }, 4100);
+        return;
+      }
+      clearTimeout(armTimer); armAt = 0;
+      svBtn.textContent = '重开'; svBtn.classList.remove('arm');
+      /* 清内存档 + 清浏览器档 */
+      SV = svBlank();
+      if(SV_OK){ try{ window.localStorage.removeItem(SV_KEY); }catch(e){} }
+      /* 印章复原到未盖状态：本体、光圈、计数、岛名小印全回退 */
+      for(var i=0;i<seals.length;i++){
+        var s = seals[i];
+        s.got = false; s.ft = 0;
+        s.sp.visible = true; s.gl.visible = true;
+        s.sp.position.y = s.y0; s.sp.scale.set(0.070, 0.070, 1);
+        s.sp.material.opacity = 0.94;
+        s.gl.material.opacity = 0.5; s.gl.scale.set(0.17, 0.17, 1);
+      }
+      sealGot = 0; sealHUD();
+      for(var j=0;j<isles.length;j++){
+        if(isles[j].lab) isles[j].lab.classList.remove('done');
+      }
+      var sd = document.getElementById('sealDone');
+      if(sd) sd.classList.remove('on');
+      /* 正在打架就当场回到初始数值；下次进岛也会从 SV 读到空档 */
+      if(CB.on){
+        CB.lv = 1; CB.xp = 0; CB.xpNeed = Math.round(6 + 3.4);
+        CB.dmg = 7; CB.atkRate = 0.62; CB.hpMax = 100; CB.hp = 100;
+        CB.spd = 1; CB.pickR = 0.14; CB.knock = 1; CB.upPicks = {};
+        cbSkillRefresh(); cbUI();
+      }
+      var st = document.getElementById('sealtoast');
+      if(st){
+        st.innerHTML = '存档已清空 <s>从头再来</s>';
+        st.classList.add('on');
+        clearTimeout(sealToastTimer);
+        sealToastTimer = setTimeout(function(){ st.classList.remove('on'); }, 2100);
+      }
+    });
+  }
 
   var snd = document.getElementById('snd');
   if(snd) snd.addEventListener('click', function(){
