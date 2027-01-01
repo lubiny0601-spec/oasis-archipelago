@@ -2526,6 +2526,14 @@ var NAME_BY_KIND = {
   pavilion:'凉亭', lookout:'瞭望塔'
 };
 
+/* P13 · 岛名：给每座岛一个游戏化的名字，跟它的印字 / 守护主呼应 ——
+   门扉岛守着潮主，碧螺岛住着螺主，风磨岛碾着风……
+   出现在：岛标签右侧小字、作品卡标签行。作品标题仍是主体，岛名做地图感 */
+var ISLE_NM = {
+  gate:'门扉岛', houseBlue:'碧螺岛', windmill:'风磨岛',
+  lookout:'鹰望岛', houseWood:'根须岛', pavilion:'落樱岛', torii:'鸦栖岛'
+};
+
 /* ---- 寻印（P6）的开关与落点必须在建岛前就绪 ----
    scatterIsle 里要靠 SEAL_AVOID 给印记留空地，而建岛发生在本文后面的
    forEach 里，所以这几个变量不能等到 P6 那段才声明（var 提升只是 undefined）。 */
@@ -2755,7 +2763,7 @@ ISLES_CFG.forEach(function(cfg, idx){
   var lab = document.createElement('div');
   lab.className = 'lab';
   lab.innerHTML = labTitleHTML(WORKS[cfg.id] ? WORKS[cfg.id].title : cfg.id)
-                + '<i>0' + (idx+1) + '</i>';
+                + '<i>0' + (idx+1) + (ISLE_NM[cfg.id] ? ' · ' + ISLE_NM[cfg.id] : '') + '</i>';
   labelsEl.appendChild(lab);
 
   isles.push({cfg:cfg, shape:shape, grp:grp, x:cfg.x, z:cfg.z, lm:lm, dot:dot, lab:lab,
@@ -4549,7 +4557,7 @@ function openWork(id){
   var w = WORKS[id];
   if(!w) return;
   curWork = id;
-  sTag.textContent = w.tag;
+  sTag.textContent = (ISLE_NM[id] ? ISLE_NM[id] + ' · ' : '') + w.tag;
   var n = WORK_SEQ.indexOf(id);
   sIdx.textContent = (n >= 0 ? ('0'+(n+1)).slice(-2) : '--') + ' / ' + ('0'+WORK_SEQ.length).slice(-2);
   sTitle.textContent = w.title;
@@ -5180,7 +5188,7 @@ function cbFormBeast(P, o){
    mobs 三项依次是「基础 / 快速 / 漂浮」，boss 一项单独配。 */
 var CB_THEME = {
   gate: {
-    nm:'潮', bn:'潮主 · 门', call:'潮水来了 · 别站着', win:'潮主已退 · 门开了',
+    nm:'潮', bn:'潮主 · 门扉岛', call:'潮水来了 · 别站着', win:'潮主已退 · 门开了',
     pal:{d:'#231530', m:'#4a2e52', l:'#6d4577', eye:'#ffd9a0'},
     mobs:[
       {form:'crawler', prm:{size:1.00, horn:0},              hp:14, spd:0.046, r:0.027, dmg:7, xp:1, ai:'chase'},
@@ -5190,7 +5198,7 @@ var CB_THEME = {
     boss:{form:'beast', prm:{size:1.00, crown:0},            hp:300, spd:0.030, r:0.062, dmg:14}
   },
   houseBlue: {
-    nm:'蓝', bn:'螺主 · 蓝', call:'浪打上来了', win:'螺主已退 · 蓝印浮起',
+    nm:'蓝', bn:'螺主 · 碧螺岛', call:'浪打上来了', win:'螺主已退 · 蓝印浮起',
     pal:{d:'#6b3418', m:'#ad5a22', l:'#e08a3a', eye:'#7ff0ff'},
     mobs:[
       {form:'roller',  prm:{size:1.02, n:9, flat:true, band:0.42}, hp:16, spd:0.058, r:0.025, dmg:7, xp:1, ai:'chase'},
@@ -5200,7 +5208,7 @@ var CB_THEME = {
     boss:{form:'beast', prm:{size:1.04, crown:0, tail:true},  hp:320, spd:0.030, r:0.064, dmg:15}
   },
   windmill: {
-    nm:'风', bn:'碾主 · 风', call:'风里带沙 · 站稳', win:'碾主已退 · 风印到手',
+    nm:'风', bn:'碾主 · 风磨岛', call:'风里带沙 · 站稳', win:'碾主已退 · 风印到手',
     pal:{d:'#161e34', m:'#2c3f66', l:'#50699c', eye:'#ffd166'},
     mobs:[
       {form:'roller',  prm:{size:1.04, n:12, len:0.0168, band:0.34}, hp:15, spd:0.086, r:0.024, dmg:7, xp:1, ai:'dart'},
@@ -5210,7 +5218,7 @@ var CB_THEME = {
     boss:{form:'beast', prm:{size:1.06, crown:0, horn:0.030},  hp:330, spd:0.034, r:0.066, dmg:16}
   },
   lookout: {
-    nm:'望', bn:'鹰主 · 望', call:'从高处扑下来了', win:'鹰主已退 · 望印入册',
+    nm:'望', bn:'鹰主 · 鹰望岛', call:'从高处扑下来了', win:'鹰主已退 · 望印入册',
     pal:{d:'#42120f', m:'#7a2a1e', l:'#ad4630', eye:'#fff1cf'},
     mobs:[
       {form:'crawler', prm:{size:1.02, sw:1.06, sd:1.44, long:true, ear:true, tail:true}, hp:17, spd:0.066, r:0.028, dmg:8, xp:2, ai:'chase'},
@@ -5220,7 +5228,7 @@ var CB_THEME = {
     boss:{form:'beast', prm:{size:1.02, crown:3, horn:0.026},  hp:340, spd:0.032, r:0.064, dmg:16}
   },
   houseWood: {
-    nm:'木', bn:'根主 · 木', call:'树根动了', win:'根主已退 · 木印生根',
+    nm:'木', bn:'根主 · 根须岛', call:'树根动了', win:'根主已退 · 木印生根',
     pal:{d:'#5a3c06', m:'#9a6a12', l:'#d8a02a', eye:'#8fe8ff'},
     mobs:[
       {form:'roller',  prm:{size:1.00, n:11, band:0.58, ring:true}, hp:16, spd:0.056, r:0.025, dmg:7, xp:1, ai:'chase'},
@@ -5230,7 +5238,7 @@ var CB_THEME = {
     boss:{form:'beast', prm:{size:1.05, crown:2, tail:true},  hp:330, spd:0.028, r:0.066, dmg:15}
   },
   pavilion: {
-    nm:'亭', bn:'花主 · 亭', call:'花瓣落了满地', win:'花主已退 · 亭印留在石上',
+    nm:'亭', bn:'花主 · 落樱岛', call:'花瓣落了满地', win:'花主已退 · 亭印留在石上',
     pal:{d:'#2a0a1e', m:'#4e1230', l:'#7d2048', eye:'#ffd9e6'},
     mobs:[
       {form:'floater', prm:{size:1.04, blob:3, strand:3},     hp:10, spd:0.040, r:0.025, dmg:6, xp:1, ai:'drift'},
@@ -5240,7 +5248,7 @@ var CB_THEME = {
     boss:{form:'beast', prm:{size:1.03, crown:4},            hp:340, spd:0.030, r:0.064, dmg:15}
   },
   torii: {
-    nm:'鸟', bn:'鸦主 · 鸟', call:'鸦群压下来了', win:'鸦主已退 · 鸟印归巢',
+    nm:'鸟', bn:'鸦主 · 鸦栖岛', call:'鸦群压下来了', win:'鸦主已退 · 鸟印归巢',
     pal:{d:'#2c1250', m:'#53268c', l:'#8a55c4', eye:'#ffb04a'},
     mobs:[
       {form:'floater', prm:{size:1.02, blob:2, wing:true},    hp:10, spd:0.056, r:0.024, dmg:7, xp:2, ai:'drift'},
