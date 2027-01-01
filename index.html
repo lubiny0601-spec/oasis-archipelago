@@ -652,6 +652,50 @@ body.in-fight .hint{display:none}
   .cbt-boss{width:min(280px,74vw)}
   .cbt-boss b{font-size:11px}
 }
+/* P10-3 · 战场暗角：只在战斗态亮起（不碰 canvas filter —— 会整屏重采样糊掉）。
+   径向渐变压暗四角，把视线收进中央的「主角 + 最近敌人」三角区；漫游/总览/海报不受影响 */
+.vig{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .45s;
+  background:radial-gradient(ellipse 78% 74% at 50% 47%,
+    rgba(9,28,22,0) 52%, rgba(9,28,22,.14) 80%, rgba(7,22,18,.30) 100%)}
+body.in-fight .vig{opacity:1}
+html.hero .vig{display:none}
+.snap .vig{display:none}
+/* ---- P10-4 · 找印引导：纸贴纸引路签 + 首次进岛操作卡（与 .lab 同一套纸语言） ---- */
+.guide{position:absolute;left:0;top:0;z-index:4;pointer-events:none;opacity:0;
+  display:flex;align-items:center;gap:5px;padding:4px 9px 4px 6px;white-space:nowrap;
+  background:linear-gradient(180deg,#f9f2dc 0%,#ebdfc0 100%);
+  border:1px solid rgba(30,64,52,.24);border-radius:9px;
+  box-shadow:0 2px 0 rgba(30,64,52,.16), 0 7px 16px rgba(16,60,60,.18);
+  color:#1d3f34;font-size:11px;font-weight:800;letter-spacing:.4px;
+  will-change:transform,opacity}
+.guide .ga{width:11px;height:11px;flex:none;position:relative}
+.guide .ga::before{content:'';position:absolute;left:50%;top:50%;width:0;height:0;margin:-4px 0 0 -3.5px;
+  border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-bottom:8px solid #c2412f;
+  transform:rotate(var(--a,0deg));transform-origin:50% 62%}
+.guide b{font-size:12px;color:#b3362a;line-height:1}
+.guide em{font-style:normal;opacity:.68;font-weight:700;font-size:10px}
+.stage.night .guide{background:rgba(18,30,54,.80);color:#dfeaff;border-color:rgba(140,180,255,.22);
+  box-shadow:0 2px 10px rgba(2,8,22,.45)}
+html.hero .guide,.snap .guide{display:none}
+
+.gcard{position:absolute;left:50%;top:calc(72px + env(safe-area-inset-top));z-index:7;
+  transform:translate(-50%,-10px);opacity:0;pointer-events:none;
+  padding:10px 15px 11px;max-width:86vw;
+  background:linear-gradient(160deg,#f9f2dc 0%,#ebdfc0 100%);
+  border:1px solid rgba(30,64,52,.26);border-radius:10px;
+  box-shadow:0 2px 0 rgba(30,64,52,.18), 0 10px 22px rgba(20,52,44,.20);
+  color:#1d3f34;font-size:12px;font-weight:700;letter-spacing:.3px;
+  transition:opacity .32s ease, transform .32s cubic-bezier(.2,1.1,.4,1)}
+.gcard.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.gcard .gk{font-size:9.5px;font-weight:800;letter-spacing:2px;color:#8f6a2a;opacity:.85;margin-bottom:5px}
+.gcard .gr{display:flex;align-items:center;gap:7px;line-height:1.8;white-space:nowrap}
+.gcard .gr b{color:#b3362a}
+.gcard .gn{display:inline-flex;width:15px;height:15px;border-radius:50%;background:#b3362a;color:#fff8e8;
+  font-size:9.5px;align-items:center;justify-content:center;font-weight:800;flex:none}
+.stage.night .gcard{background:linear-gradient(160deg,rgba(30,48,74,.95),rgba(20,34,56,.95));
+  color:#dfeaff;border-color:rgba(140,180,255,.22);box-shadow:0 2px 12px rgba(2,8,22,.5)}
+html.hero .gcard,.snap .gcard{display:none}
+@media (max-width:620px){ .gcard{top:calc(62px + env(safe-area-inset-top));font-size:11.5px;padding:9px 12px 10px} }
 </style>
 </head>
 <body>
@@ -664,6 +708,7 @@ body.in-fight .hint{display:none}
 </div>
 <div class="app" id="app">
   <div class="stage" id="stage">
+    <div class="vig"></div>
     <div class="haze"></div>
     <div class="veil veil-night"></div>
     <div class="nightsky" id="nightsky">
@@ -671,6 +716,7 @@ body.in-fight .hint{display:none}
       <div class="moon"></div>
     </div>
     <div class="labels" id="labels"></div>
+    <div class="guide" id="guide"><i class="ga"></i><b id="guideCh">印</b><em id="guideD">0 步</em></div>
     <div class="sealbox" id="sealbox" aria-hidden="true">
       <div class="sb-h"><span>印记</span><b id="sealN">0</b><i>/7</i></div>
       <div class="sb-d" id="sealDots"></div>
@@ -678,6 +724,11 @@ body.in-fight .hint{display:none}
       <i class="sb-n" id="svNote"></i>
     </div>
     <div class="sealtoast" id="sealtoast"></div>
+    <div class="gcard" id="gcard" aria-hidden="true">
+      <div class="gk">群岛 · 怎么玩</div>
+      <div class="gr"><span class="gn">1</span>走近 <b>发光处</b>，盖下一枚印记</div>
+      <div class="gr"><span class="gn">2</span>靠近 <b>地标</b>，看这座岛的作品</div>
+    </div>
     <div class="seal-done" id="sealDone">
       <div class="sd-in">
         <div class="k">ARCHIPELAGO · 07 SEALS</div>
@@ -825,7 +876,7 @@ function mergeParts(parts){
    这个常量同时是 faceShade 的亮面方向（顶点色是烘死的），必须与主光一致。 */
 var DAY_DIR  = new THREE.Vector3(-0.58, 0.70, -0.42).normalize();
 var SHADE_L  = DAY_DIR;
-function faceShade(geo, dHex, mHex, lHex, hiT, loT){
+function faceShade(geo, dHex, mHex, lHex, hiT, loT, baseK){
   var norSave = geo.attributes.normal.array.slice(0);   // 原法线是平滑的，用完还原
   geo.computeVertexNormals();                          // 非索引几何 → 这里算出来就是面法线
   var pos = geo.attributes.position.array;
@@ -836,6 +887,9 @@ function faceShade(geo, dHex, mHex, lHex, hiT, loT){
   var cl = new THREE.Color(lHex).convertSRGBToLinear();
   var hi = (hiT===undefined) ? 0.50 : hiT;
   var lo = (loT===undefined) ? 0.00 : loT;
+  /* baseK：朝下的面（面法线 y<0）按 |ny| 线性乘向 baseK —— 「冠底不受光」。
+     树冠是单块体，底面在 44° 俯视下露在轮廓下沿，不压暗就是一个亮绿团没有体积 */
+  var bkOn = (baseK !== undefined && baseK < 0.999);
   for(var i=0;i<pos.length;i+=9){
     var nx=nor[i]+nor[i+3]+nor[i+6];
     var ny=nor[i+1]+nor[i+4]+nor[i+7];
@@ -843,8 +897,13 @@ function faceShade(geo, dHex, mHex, lHex, hiT, loT){
     var ln=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
     var d=(nx*SHADE_L.x+ny*SHADE_L.y+nz*SHADE_L.z)/ln;
     var c = (d>=hi) ? cl : ((d>=lo) ? cm : cd);
+    var bk = 1;
+    if(bkOn){
+      var fy = ny/ln;
+      if(fy < 0) bk = 1 + (baseK - 1) * Math.min(1, -fy * 1.2);
+    }
     for(var k=0;k<9;k+=3){
-      col[i+k]=c.r; col[i+k+1]=c.g; col[i+k+2]=c.b;
+      col[i+k]=c.r*bk; col[i+k+1]=c.g*bk; col[i+k+2]=c.b*bk;
     }
   }
   geo.attributes.normal.array.set(norSave);             // 还原平滑法线，不动原渲染
@@ -1074,11 +1133,14 @@ function setKeyDir(dir){
 /* 树色板：同一色相家族取暗/中/亮三档，色差交给光照，不再靠随机换绿 */
 /* 亮档是主光直射面，ACES(0.95/1.16) 提完还要落在「比草地深」的区间 ——
    亮档一旦和草地同明度，树冠就融进背景没有层次（2026-11-14 老大反馈发白） */
-var FOL_D='#2e6638', FOL_M='#3f8c44', FOL_L='#57a34b';   // 阔叶
-var PIN_D='#1f4c34', PIN_M='#2b6b43', PIN_L='#39824d';   // 针叶（偏冷偏深）
-var CHR_D='#a8436a', CHR_M='#c25f87', CHR_L='#d97fa0';   // 樱（原 #f9cddb 近白，整体压深两档）
-var PLM_D='#235c35', PLM_M='#327c3d', PLM_L='#469744';   // 棕榈
-var BSH_D='#2b6835', BSH_M='#3c8842', BSH_L='#55a150';   // 灌木
+/* P10-3（2027-01-01）：草地整体压暗之后，暗档再压 10% 把冠内三档拉开，
+   配合 faceShade 的 baseK（朝下的面统一乘 0.80）做出「冠底不受光」——
+   否则从 44° 俯视的树冠是一团亮绿，没有体积。亮档/中档不动，保持比草地亮。 */
+var FOL_D='#295c32', FOL_M='#3f8c44', FOL_L='#57a34b';   // 阔叶
+var PIN_D='#1b4430', PIN_M='#2b6b43', PIN_L='#39824d';   // 针叶（偏冷偏深）
+var CHR_D='#963b5f', CHR_M='#c25f87', CHR_L='#d97fa0';   // 樱（原 #f9cddb 近白，整体压深两档）
+var PLM_D='#1f5330', PLM_M='#327c3d', PLM_L='#469744';   // 棕榈
+var BSH_D='#265e2f', BSH_M='#3c8842', BSH_L='#55a150';   // 灌木
 
 /* ico 球：低模树冠的正确基元。三角形接近等边，没有球的极点收束 */
 function icoG(rad, det){ return new THREE.IcosahedronGeometry(rad, det===undefined?1:det); }
@@ -1172,7 +1234,7 @@ function geoBroad(seed){
   var a3 = ra + 2.4;
   crown.push(lobe(R1*0.56, Math.cos(a3)*R1*0.24, y1 + R1*0.94, Math.sin(a3)*R1*0.24,
                   0.96, 0.18, seed+41, 0));
-  return concatGeo([mergeParts(wood), faceShade(mergeParts(crown), FOL_D, FOL_M, FOL_L, 0.44, -0.30)]);
+  return concatGeo([mergeParts(wood), faceShade(mergeParts(crown), FOL_D, FOL_M, FOL_L, 0.44, -0.30, 0.80)]);
 }
 
 function geoPine(seed){
@@ -1199,7 +1261,7 @@ function geoPine(seed){
   crown.push({g:new THREE.ConeGeometry(0.017, 0.062, 7),
     m:M(0, h + 0.228, 0, 0, r()*1.3, 0), c:PIN_L});
   /* 锥体侧面法线是水平的，与主光的点积只在 ±0.55 之间，阈值要单独定 */
-  return concatGeo([mergeParts(wood), faceShade(mergeParts(crown), PIN_D, PIN_M, PIN_L, 0.20, -0.18)]);
+  return concatGeo([mergeParts(wood), faceShade(mergeParts(crown), PIN_D, PIN_M, PIN_L, 0.20, -0.18, 0.80)]);
 }
 
 function geoCherry(seed){
@@ -1229,7 +1291,7 @@ function geoCherry(seed){
                     0.50, 0.15, seed+31+i*9, 0));
   }
   crown.push(lobe(R1*0.82, 0, cy + R1*0.34, 0, 0.62, 0.15, seed+77, 0));
-  return concatGeo([mergeParts(wood), faceShade(mergeParts(crown), CHR_D, CHR_M, CHR_L, 0.44, -0.30)]);
+  return concatGeo([mergeParts(wood), faceShade(mergeParts(crown), CHR_D, CHR_M, CHR_L, 0.44, -0.30, 0.80)]);
 }
 
 /* 棕榈叶：一条连续拱起的扁带，不是两截对拼的棍子。
@@ -1314,7 +1376,7 @@ function geoPalm(seed){
   // 椰果
   crown.push({g:icoG(0.0135, 0), m:M(px, py - 0.012, 0.012), c:'#6b4a2c'});
   crown.push({g:icoG(0.0125, 0), m:M(px + 0.014, py - 0.014, -0.011), c:'#5e4024'});
-  return concatGeo([mergeParts(wood), faceShade(mergeParts(crown), PLM_D, PLM_M, PLM_L, 0.22, -0.16)]);
+  return concatGeo([mergeParts(wood), faceShade(mergeParts(crown), PLM_D, PLM_M, PLM_L, 0.22, -0.16, 0.82)]);
 }
 
 function geoBush(seed){
@@ -1327,7 +1389,7 @@ function geoBush(seed){
     var d = (i===0) ? 0 : 0.030 + r()*0.012;        // 偏移压小，灌木要连成一体
     parts.push(lobe(s, Math.cos(a)*d, s*0.80 + r()*0.012, Math.sin(a)*d, 0.82, 0.24, seed+i*13, r()*3));
   }
-  return faceShade(mergeParts(parts), BSH_D, BSH_M, BSH_L, 0.44, -0.28);
+  return faceShade(mergeParts(parts), BSH_D, BSH_M, BSH_L, 0.44, -0.28, 0.80);
 }
 function geoFlowerClump(seed){
   var r = mulberry32(seed);
@@ -1784,7 +1846,16 @@ function buildLand(shape, cfg){
   var gset = cfg.grass || 1;      // 草地明度：>1 偏亮，<1 偏深
   var gt = cfg.grassTint || [1,1,1];   // 草地色偏：光调亮度做不出气候差异，得真的换色
   /* 岸线过渡：沙滩与草地的分界不再是一刀切 */
-  var SAND_C = new THREE.Color('#f4e2ab'), GRASS_C = new THREE.Color('#6fb04a');
+  var SAND_C = new THREE.Color('#f4e2ab');
+  /* P10-3 三色草皮（2027-01-01）：草色不再只做明度 blot —— 亮斑一多整片发白、
+     且草地与树冠同色同明度（实测战斗帧 87.4% 是绿、其中一半高亮绿）。
+     改成低频噪声在 深绿/主绿/黄绿 三色之间插值，斑块之间是「换色」而不是「换亮度」，
+     色板整体按 ACES 铁律先压深（终值约 -10%），提亮交给 ACES。 */
+  var TURF_A = new THREE.Color('#57883b');   /* 深绿：湿润 / 靠林侧 */
+  var TURF_B = new THREE.Color('#68a047');   /* 主绿 */
+  var TURF_C = new THREE.Color('#82a94a');   /* 黄绿：向阳 / 干草 */
+  var TURF_D = new THREE.Color('#88934a');   /* 土绿：零星斑块 */
+  var TURF_G = new THREE.Color();            /* 本顶点草皮色（复用，别 new） */
   var SAND_HI = -0.118, GRASS_LO = -0.032;   // 沙→草过渡带的高度区间
 
   for(var i=0;i<NA;i++){
@@ -1813,26 +1884,31 @@ function buildLand(shape, cfg){
          现在在 SAND_HI~GRASS_LO 之间用 smoothstep 混色，草线自然散开成一段
          半沙半草的滩涂；再往下才交给 LAND_STOPS 的湿沙/水线色阶。 */
       if(y > SAND_HI){
+        /* 频率与网格尺度对齐（加密后环距 ≈0.038）：
+           2.6/1.9 给大块、6.3/5.1 给中块，11.3 那档已低于采样极限会出斑马纹，砍掉 */
+        var nA = Math.sin(px*2.6+pz*1.9)*0.62 + Math.sin(px*6.3)*Math.cos(pz*5.1)*0.38;
+        var fA = nA*0.5 + 0.5;
+        fA = fA<0?0:(fA>1?1:fA);
+        if(fA < 0.5) TURF_G.copy(TURF_A).lerp(TURF_B, fA*2);
+        else         TURF_G.copy(TURF_B).lerp(TURF_C, (fA-0.5)*2);
+        /* 土绿只在大块上零星出现：用第二层低频做 gate，否则整片发黄变花 */
+        var nB = Math.sin(px*3.1 - pz*4.2 + 1.3);
+        if(nB > 0.55){
+          var fB = (nB - 0.55)/0.45; fB = fB*fB*(3-2*fB)*0.55;
+          TURF_G.lerp(TURF_D, fB);
+        }
         var tg = (y - SAND_HI)/(GRASS_LO - SAND_HI);
         tg = tg<0?0:(tg>1?1:tg);
         tg = tg*tg*(3-2*tg);
-        c.copy(SAND_C).lerp(GRASS_C, tg);
-      } else c.copy(grad(LAND_STOPS, y));
-      if(y > SAND_HI){
-        /* 频率要配得上网格尺度：加密后径向环距约 0.038，
-           21.5 那档波长只有 0.29，每波长不到 8 个采样，直接摩尔纹成条纹。
-           砍掉最高频，把幅度让给低频 —— 出来的才是「草皮色块」而不是「斑马纹」 */
-        var blot = Math.sin(px*2.6+pz*1.9)*0.100
-                 + Math.sin(px*6.3)*Math.cos(pz*5.1)*0.098
-                 + Math.sin(px*11.3+pz*7.4)*0.030
-                 + (nz()-0.5)*0.012;
-        if(pr.rf > 0.72) blot -= (pr.rf-0.72)/0.22 * 0.10;
+        c.copy(SAND_C).lerp(TURF_G, tg);
+        /* 只留 ±2.5% 的细碎颗粒 + 靠岸略深，草地不要满屏明暗噪点 */
+        var grain = (nz()-0.5)*0.050 - (pr.rf>0.72 ? (pr.rf-0.72)/0.22*0.075 : 0);
         /* 噪声与明度只按「草的比例」生效：沙滩保持干净的原色，
            否则过渡带里会糊出一层脏斑，反而比硬切更难看 */
-        var t = 1 + (blot + (gset-1))*tg;
+        var t = 1 + (grain + (gset-1))*tg;
         tint.setRGB(t*gt[0], t*gt[1], t*gt[2]);
         c.multiply(tint);
-      }
+      } else c.copy(grad(LAND_STOPS, y));
       c.convertSRGBToLinear();
       col.push(c.r,c.g,c.b);
     }
@@ -2477,7 +2553,7 @@ var SV_OK = true, SV_ERR = '';
     SV_ERR = (e && e.name) || 'unknown';
   }
 })();
-function svBlank(){ return {v:1, seals:{}, lv:1, xp:0, ups:{}, t:0}; }
+function svBlank(){ return {v:1, seals:{}, lv:1, xp:0, ups:{}, t:0, tut:0}; }
 var SV = svBlank();
 if(SV_OK){
   try{
@@ -2489,6 +2565,7 @@ if(SV_OK){
       SV.xp = Math.max(0, parseInt(_svOld.xp,10) || 0);
       SV.ups = _svOld.ups || {};
       SV.t = _svOld.t || 0;
+      SV.tut = _svOld.tut ? 1 : 0;   /* 首次进岛操作卡只看一次 */
     }
   }catch(e){ SV = svBlank(); }
 }
@@ -2505,6 +2582,7 @@ function svSave(){
     for(k in picks) if(picks[k] > 0) d.ups[k] = picks[k];
   }
   d.t = Date.now();
+  d.tut = SV.tut ? 1 : 0;
   SV = d;
   if(!SV_OK) return false;
   try{ window.localStorage.setItem(SV_KEY, JSON.stringify(d)); return true; }
@@ -2910,6 +2988,182 @@ function stepSeals(t, dt){
        只对当前这一枚生效，没上岛时照旧被枝叶遮挡，不破坏空间感。 */
     s.sp.material.depthTest = (near <= 0.02);
   }
+}
+
+/* ============================================================================
+   P10-4 · 找印引导（2027-01-01）
+   ----------------------------------------------------------------------------
+   问题：进岛后只有一句「群岛藏着七枚印记」，之后既不知道印在哪个方向、
+   也不知道还有多远，找印变成绕岛乱走。
+   三件套，全部叠加在现有系统上、不改寻印判定（仍是走近 0.13 盖印）：
+     ① 引路签：屏幕边缘的纸贴纸小箭头（同一套纸语言），指向当前岛未得的印，
+        显示距离（步）。印进入屏内就贴到印上方、箭头朝下；贴边时按边缘夹取。
+     ② 地面指引带：从码头根到印记的一串暖色短划（贴地、缓入淡出）。
+        只在「站着走 + 当前岛印未得 + 没在打仗」时亮，拿到印立刻收掉。
+     ③ 首次进岛操作卡：只出现一次（存 SV.tut），告诉玩家「走近发光处盖印 /
+        靠近地标看作品」—— 替代原来那句只有一半信息的 toast。
+   调试：?nolab=1 全关；?notut=1 只关操作卡。
+   ========================================================================== */
+var GUIDE_ON = !/[?&]nolab=1/.test(location.search);
+var TUT_OFF  = /[?&]notut=1/.test(location.search);
+var guideEl = null, guideChEl = null, guideDEl = null, guideChPrev = '';
+var _guideV = new THREE.Vector3();
+
+function stepGuide(){
+  if(!GUIDE_ON || !SEAL_ON) return;
+  if(!guideEl){
+    guideEl = document.getElementById('guide');
+    guideChEl = document.getElementById('guideCh');
+    guideDEl = document.getElementById('guideD');
+    if(!guideEl) return;
+  }
+  var rec = (walkOn && walkIsle && !CB.on && !voyage) ? sealById[walkIsle.cfg.id] : null;
+  /* 战斗中不挂引路签：HUD 只在中央三角区，别再加一个元素抢视线 */
+  if(!rec || rec.got || curWork || appEl.classList.contains('sheet-open')){
+    if(guideEl.style.opacity !== '0'){ guideEl.style.opacity = '0'; }
+    return;
+  }
+  var wdx = rec.x - walker.position.x, wdz = rec.z - walker.position.z;
+  var dd = Math.sqrt(wdx*wdx + wdz*wdz);
+  if(dd < 0.24){                       /* 已经到跟前：交给地下的光斑，签退场 */
+    if(guideEl.style.opacity !== '0'){ guideEl.style.opacity = '0'; }
+    return;
+  }
+  var W = stage.clientWidth, H = stage.clientHeight;
+  _guideV.set(rec.x, rec.y0 + 0.03, rec.z);
+  _guideV.project(camera);
+  var nx = _guideV.x, ny = _guideV.y;
+  if(_guideV.z > 1){ nx = -nx; ny = -ny; }   /* 在相机背后：翻到对侧，方向仍指得对 */
+  var px = (nx*0.5 + 0.5)*W, py = (-ny*0.5 + 0.5)*H;
+  var ML = 44, MR = W - 44, MT = 58, MB = H - 108;
+  if(MB - MT < 60) MB = MT + 60;
+  var ex, ey, ang;
+  if(px > ML && px < MR && py > MT && py < MB){
+    /* 印本身就在屏内：签贴在它上方 42px，箭头朝下指它 */
+    ex = px; ey = Math.max(MT, py - 42); ang = 180;
+  } else {
+    ex = Math.max(ML, Math.min(MR, px));
+    ey = Math.max(MT, Math.min(MB, py));
+    ang = Math.atan2(px - ex, -(py - ey)) * 180 / Math.PI;
+  }
+  guideEl.style.transform = 'translate(-50%,-50%) translate(' + ex.toFixed(1) + 'px,' + ey.toFixed(1) + 'px)';
+  guideEl.style.setProperty('--a', ang.toFixed(1) + 'deg');
+  if(rec.ch !== guideChPrev){ guideChEl.textContent = rec.ch; guideChPrev = rec.ch; }
+  guideDEl.textContent = Math.max(1, Math.round(dd*64)) + ' 步';
+  /* 0.24→0.62 之间淡出：越近越不需要签，光斑自己会说话 */
+  var fade = dd < 0.62 ? Math.max(0, (dd - 0.24)/0.38) : 1;
+  guideEl.style.opacity = fade.toFixed(2);
+}
+
+/* ---- 地面指引带 ---- */
+var GUIDE_RIB = {};        /* islandId -> {mesh, mat, op} | null */
+function guideRibbonFor(is){
+  var id = is.cfg.id;
+  if(GUIDE_RIB[id] !== undefined) return GUIDE_RIB[id];
+  var rec = sealById[id];
+  if(!rec || !is.shape){ GUIDE_RIB[id] = null; return null; }
+  var bp = is._boardPt || {x:is.x + is.lx, z:is.z + is.lz};
+  var ax = bp.x, az = bp.z, bx = rec.x, bz = rec.z;
+  var dl = Math.sqrt((bx-ax)*(bx-ax) + (bz-az)*(bz-az));
+  if(dl < 0.14){ GUIDE_RIB[id] = null; return null; }
+  /* 控制点：中点往「远离地标」一侧拐，别从亭子正中间穿过去 */
+  var mx = (ax+bx)*0.5, mz = (az+bz)*0.5;
+  var nx = -(bz-az)/dl, nz = (bx-ax)/dl;
+  var lxw = is.x + is.lx, lzw = is.z + is.lz;
+  var side = ((lxw - mx)*nx + (lzw - mz)*nz) > 0 ? -1 : 1;
+  var cxp = mx + nx*side*dl*0.18, czp = mz + nz*side*dl*0.18;
+  /* 采样 64 点并夹在草地面（rf≤0.82）：凹湾岛的直线会切到海上 */
+  var N = 64, pts = [], i, tt, it, x, z, u, v, rat, rf, kb;
+  for(i=0;i<=N;i++){
+    tt = i/N; it = 1-tt;
+    x = it*it*ax + 2*it*tt*cxp + tt*tt*bx;
+    z = it*it*az + 2*it*tt*czp + tt*tt*bz;
+    u = (x - is.x)/is.shape.sx; v = (z - is.z)/is.shape.sz;
+    rat = Rat(is.shape, Math.atan2(v, u)) || 1;
+    rf = Math.sqrt(u*u + v*v)/rat;
+    if(rf > 0.82){ kb = 0.82/rf; x = is.x + (x - is.x)*kb; z = is.z + (z - is.z)*kb; }
+    pts.push({x:x, z:z});
+  }
+  var cum = [0];
+  for(i=1;i<=N;i++){
+    var sdx = pts[i].x - pts[i-1].x, sdz = pts[i].z - pts[i-1].z;
+    cum.push(cum[i-1] + Math.sqrt(sdx*sdx + sdz*sdz));
+  }
+  var L = cum[N];
+  if(L < 0.12){ GUIDE_RIB[id] = null; return null; }
+  function at(s){
+    if(s <= 0) return pts[0];
+    if(s >= L) return pts[N];
+    var k = 1; while(k < N && cum[k] < s) k++;
+    var a = pts[k-1], b = pts[k];
+    var f = (s - cum[k-1]) / ((cum[k] - cum[k-1]) || 1);
+    return {x: a.x + (b.x - a.x)*f, z: a.z + (b.z - a.z)*f};
+  }
+  var DL = 0.034, GAP = 0.032, HW = 0.0074;
+  var pos = [], idx = [], n = 0;
+  for(var s = 0.045; s + DL < L - 0.02; s += DL + GAP){
+    var p0 = at(s), p1 = at(s + DL);
+    var tx = p1.x - p0.x, tz = p1.z - p0.z;
+    var tl = Math.sqrt(tx*tx + tz*tz) || 1;
+    var ux = -tz/tl*HW, uz = tx/tl*HW;           /* 横向半宽向量 */
+    var qx = [p0.x + ux, p0.x - ux, p1.x - ux, p1.x + ux];
+    var qz = [p0.z + uz, p0.z - uz, p1.z - uz, p1.z + uz];
+    for(var c = 0; c < 4; c++){
+      pos.push(qx[c], groundYAt(is, qx[c], qz[c]) + 0.0058, qz[c]);
+    }
+    idx.push(n, n+1, n+2, n, n+2, n+3); n += 4;
+  }
+  if(!n){ GUIDE_RIB[id] = null; return null; }
+  var g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  var mat = new THREE.MeshBasicMaterial({ color: 0xffe6a6, transparent: true, opacity: 0,
+    depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  mat.color.convertSRGBToLinear();
+  mat.userData.__tinted = true;           /* 不进全局夜色 tint（它是引导，不是景物） */
+  var mesh = new THREE.Mesh(g, mat);
+  mesh.renderOrder = 6;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  scene.add(mesh);
+  var rb = {mesh: mesh, mat: mat, op: 0};
+  GUIDE_RIB[id] = rb;
+  return rb;
+}
+function stepGuideBand(dt){
+  if(!GUIDE_ON || !SEAL_ON) return;
+  var want = (walkOn && walkIsle && !CB.on && !voyage && !curWork) ? walkIsle : null;
+  var rib = want ? guideRibbonFor(want) : null;
+  if(rib && sealById[want.cfg.id] && sealById[want.cfg.id].got) rib = null;
+  for(var id in GUIDE_RIB){
+    var r = GUIDE_RIB[id];
+    if(!r) continue;
+    var tgt = (r === rib) ? 0.52 : 0;
+    r.op += (tgt - r.op) * Math.min(1, dt*5);
+    if(r.op < 0.01 && tgt === 0){ r.op = 0; r.mesh.visible = false; }
+    else { r.mesh.visible = true; r.mat.opacity = r.op; }
+  }
+}
+
+/* ---- 首次进岛操作卡（只出现一次，存 SV.tut） ---- */
+var gcardEl = null, gcardTimer = 0;
+function showGuideCard(){
+  if(TUT_OFF || !GUIDE_ON) return;
+  if(!gcardEl){
+    gcardEl = document.getElementById('gcard');
+    if(!gcardEl) return;
+    gcardEl.addEventListener('pointerdown', function(e){
+      e.stopPropagation();
+      gcardEl.classList.remove('on');
+      clearTimeout(gcardTimer);
+    });
+  }
+  if(SV.tut) return;
+  SV.tut = 1;
+  try{ svSave(); }catch(_e){}
+  gcardEl.classList.add('on');
+  clearTimeout(gcardTimer);
+  gcardTimer = setTimeout(function(){ gcardEl.classList.remove('on'); }, 4200);
 }
 
 /* ============ 海鸟：天空不能是空的 ============
@@ -3520,18 +3774,11 @@ function enterWalk(is){
   wKF.x=walker.position.x; wKF.z=walker.position.z; wKF.y=walker.position.y;
   focusX=wKF.x; focusZ=wKF.z; lookY=wKF.y+0.02;
   walkPhase=0;
-  /* 第一次走上岛：把「这岛上有东西可找」说一次，之后不再打扰。
-     没有这句，右上角那个 0/7 只是个看不懂的装饰 */
+  /* 第一次走上岛：把「怎么玩」说一次，之后不再打扰（SV.tut 记忆，?reset=1 可重来）。
+     原来这里只有一句「群岛藏着七枚印记」—— 只说了有印，没说怎么盖、也没说地标能看 */
   if(SEAL_ON && sealGot === 0 && !enterWalk.hinted){
     enterWalk.hinted = true;
-    setTimeout(function(){
-      var el = document.getElementById('sealtoast');
-      if(!el || el.classList.contains('on')) return;
-      el.innerHTML = '群岛藏着 <em>七</em> 枚印记<s>走近就能盖下</s>';
-      el.classList.add('on');
-      clearTimeout(sealToastTimer);
-      sealToastTimer = setTimeout(function(){ el.classList.remove('on'); }, 3600);
-    }, 1500);
+    setTimeout(showGuideCard, 1400);
   }
   /* 出图调试：?wtp=<角度> 把小人直接摆到距地标 0.13 的圆周上，验证跟随镜头与自动弹卡。
      无头环境 rAF 几乎不渲染（虚拟时间都给了定时器），缓动跑不起来 —— 所以连同镜头一起落终态 */
@@ -6459,6 +6706,8 @@ function animate(){
   SEA_U.uTime.value = t;
   updateLabels();
   stepSeals(t, dt);       /* 寻印：悬浮呼吸 / 靠近变亮 / 盖印飞散 */
+  stepGuide();            /* 引路签（P10-4）：必须在 updateCamera 之后 */
+  stepGuideBand(dt);      /* 地面指引带：贴地短划，缓入淡出 */
   stepBirds(t, dt);       /* 海鸟盘旋（夜间淡出） */
   // 云慢慢往上飘一点，别完全静止
   for(var ci2=0; ci2<cloudList.length; ci2++){
