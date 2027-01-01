@@ -4957,6 +4957,11 @@ var CB_PER_DBG = (function(){
   var m = location.search.match(/[?&]perf=([\d.]+)/);
   return m ? parseFloat(m[1]) : -1;
 })();
+/* ?lvfx=<t> 调试：战斗时钟过 t 秒后直接放一次升级光柱（不弹选卡，方便出图） */
+var CB_LVFX_DBG = (function(){
+  var m = location.search.match(/[?&]lvfx=([\d.]+)/);
+  return m ? parseFloat(m[1]) : -1;
+})();
 var CB_CAP = 24;              /* 同屏杂兵上限 —— 手机性能硬约束，不是美术选择 */
 var CB_EMB_MAX = 44;
 var CB_BASE_SPD = 0.13;
@@ -5312,11 +5317,13 @@ function cbMake(kind){
   var mat = CB_MAT.clone();
   var mesh = new THREE.Mesh(d.geo, mat);
   mesh.visible = false;
+  /* P12 · 受击后仰：先按 Y 偏航朝向玩家，再绕自身 X 轴往后仰 —— 默认 XYZ 次序会把仰角算到世界轴上 */
+  mesh.rotation.order = 'YXZ';
   cbGroup.add(mesh);
   var e = {kind:kind, mesh:mesh, mat:mat, alive:false, sc:1,
            form:d.form, isBoss:!!d.boss, ai:d.ai,
            x:0, z:0, y:0, hp:0, hpMax:0, spd:d.spd, r:d.r, dmg:d.dmg, xp:d.xp,
-           atk:0, kx:0, kz:0, fl:0, hop:Math.random()*6, ph:Math.random()*TAU,
+           atk:0, kx:0, kz:0, fl:0, rc:0, hop:Math.random()*6, ph:Math.random()*TAU,
            st:0, tele:0, tx:0, tz:0, dash:0, warned:0,
            hgt:d.hgt, dying:0, barT:0};
   CB.en.push(e);
@@ -5330,8 +5337,9 @@ function cbSpawn(kind, x, z){
   /* 血量随玩家等级微涨 —— 不涨的话升到十级全场都是纸糊的 */
   e.hpMax = d.hp * (1 + (CB.lv-1)*0.09);
   e.hp = e.hpMax;
-  e.kx = 0; e.kz = 0; e.fl = 0; e.atk = 0; e.st = 1.6; e.tele = 0; e.dash = 0; e.warned = 0;
+  e.kx = 0; e.kz = 0; e.fl = 0; e.rc = 0; e.atk = 0; e.st = 1.6; e.tele = 0; e.dash = 0; e.warned = 0;
   e.dying = 0; e.barT = 0;
+  e.mesh.rotation.x = 0;
   /* 视觉放大约 1.2 倍、判定同步放大 —— 图上小到读不出的怪等于不存在 */
   e.sc = d.boss ? 1.55 : (1.34 + Math.random()*0.32);
   e.r  = d.r * (d.boss ? 1.22 : 1.34);
@@ -5643,9 +5651,10 @@ function cbStop(){
   if(d.to) d.to.classList.remove('on');
   for(var i=0;i<CB.en.length;i++){
     var ce = CB.en[i];
-    ce.alive = false; ce.dying = 0; ce.barT = 0;
+    ce.alive = false; ce.dying = 0; ce.barT = 0; ce.rc = 0;
     ce.mesh.visible = false;
     ce.mesh.scale.setScalar(ce.sc);
+    ce.mesh.rotation.x = 0;
     ce.mat.emissive.setRGB(0,0,0);
   }
   /* P10 · 可读性对象池统一收掉 */
@@ -5655,6 +5664,8 @@ function cbStop(){
   /* P11 · 精准闪避收口：时缓/回击窗口清零，金环与闪避键的金态一起摘掉 */
   CB.slowT = 0; CB.counterT = 0; CB.perDodge = 0; CB.perfectDone = 1; CB.dashInvUntil = 0;
   if(CB.perRing){ CB.perRing.t = 0; CB.perRing.mesh.visible = false; CB.perRing.mat.opacity = 0; }
+  if(CB_LVB){ CB_LVB.t = 0; CB_LVB.beam.visible = false; CB_LVB.ring.visible = false;
+              CB_LVB.mat.opacity = 0; CB_LVB.rmat.opacity = 0; }
   if(d.dash) d.dash.classList.remove('ctr');
   SHAKE_K = 0;
   for(var j=0;j<CB.em.length;j++){ CB.em[j].on = false; CB.em[j].mesh.visible = false; }
@@ -5719,6 +5730,8 @@ function cbApplyUp(u){
   cbDom().up.classList.remove('on');
   CB.invUntil = Math.max(CB.invUntil, CB.clock + 0.7);
   cbUI();
+  /* P12 · 选完卡才放光柱：选卡时画面压着 56% 暗幕 + 三张卡，那一刻放等于白放 */
+  cbLvUpFx();
 }
 function cbGain(v){
   CB.xp += v;
@@ -5736,6 +5749,8 @@ function cbGain(v){
 function cbDamage(e, dmg, noStop, ctr){
   e.hp -= dmg;
   e.fl = 1;
+  /* P12 · 受击后仰：挨打瞬间触发，回击比普通命中仰得狠一档 */
+  e.rc = Math.max(e.rc || 0, ctr ? 1.35 : 1);
   e.barT = 0.95;
   /* P10 · 可读性：命中飘字 + 微震（反伤 noStop 不飘，免得一片数字糊住） */
   if(CB.on && !noStop && CB.hp > 0 && !CB.dead){
@@ -5948,6 +5963,70 @@ function cbStepPer(dt){
   r.mat.opacity = 0.95 * (1 - k) * (1 - k);
 }
 
+/* ---------- P12 · 升级光柱（诊断 P1-2）：选完升级卡那一下给一束金色光柱 ----------
+   升级是全流程唯一「变强」的时刻，原来只有音效 + 三张卡，选完什么也不发生。
+   0.95s：光柱自脚下冲到 0.52 高再回落 + 脚下一圈金环外扩淡出 + 金色「升级」飘字。 */
+var CB_LVB = null;
+function cbBuildLvBeam(){
+  /* 沿柱高做竖向渐隐：CylinderGeometry 的 v 自底 0 到顶 1，一张 8×64 的渐变就够 */
+  var cv = document.createElement('canvas'); cv.width = 8; cv.height = 64;
+  var c2 = cv.getContext('2d');
+  var lg = c2.createLinearGradient(0, 62, 0, 2);
+  lg.addColorStop(0,    'rgba(255,244,210,1)');
+  lg.addColorStop(0.32, 'rgba(255,214,120,0.66)');
+  lg.addColorStop(0.72, 'rgba(255,196,86,0.22)');
+  lg.addColorStop(1,    'rgba(255,190,80,0)');
+  c2.fillStyle = lg; c2.fillRect(0, 0, 8, 64);
+  var tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding;
+  var g = new THREE.CylinderGeometry(0.058, 0.034, 1, 16, 1, true);
+  g.translate(0, 0.5, 0);                 /* 底在 y=0，缩放时从脚下往上长 */
+  var mat = new THREE.MeshBasicMaterial({map:tex, color:0xffcf6e, transparent:true, opacity:0,
+    blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, toneMapped:false});
+  mat.color.convertSRGBToLinear();
+  var m = new THREE.Mesh(g, mat);
+  m.visible = false; m.renderOrder = 11;
+  cbGroup.add(m);
+  var g2 = new THREE.RingGeometry(0.80, 1.0, 30);
+  g2.rotateX(-Math.PI/2);
+  var mat2 = new THREE.MeshBasicMaterial({color:0xffe09a, transparent:true, opacity:0,
+    side:THREE.DoubleSide, depthTest:false, depthWrite:false, toneMapped:false});
+  mat2.color.convertSRGBToLinear();
+  var m2 = new THREE.Mesh(g2, mat2);
+  m2.visible = false; m2.renderOrder = 12;
+  cbGroup.add(m2);
+  CB_LVB = {beam:m, mat:mat, ring:m2, rmat:mat2, t:0, max:0.95};
+}
+function cbLvUpFx(){
+  if(!CB.on || !CB_LVB || !CB.is) return;
+  var px = walker.position.x, pz = walker.position.z;
+  var gy = groundYAt(CB.is, px, pz);
+  CB_LVB.t = CB_LVB.max;
+  CB_LVB.beam.position.set(px, gy + 0.004, pz);
+  CB_LVB.beam.visible = true;
+  CB_LVB.ring.position.set(px, gy + 0.007, pz);
+  CB_LVB.ring.visible = true;
+  cbFloat(px, walker.position.y + 0.178, pz, '升级', 1);
+  SHAKE_K = Math.max(SHAKE_K, 0.0045);
+}
+function cbStepLvBeam(dt){
+  var r = CB_LVB;
+  if(!r || r.t <= 0) return;
+  r.t -= dt;
+  if(r.t <= 0){
+    r.t = 0; r.beam.visible = false; r.ring.visible = false;
+    r.mat.opacity = 0; r.rmat.opacity = 0;
+    return;
+  }
+  var k = 1 - r.t / r.max;                 /* 0 → 1 */
+  /* 高度：0.18 内冲到 1.06，再缓落回 1.0（弹一下才有「窜上来」的感觉） */
+  var grow = k < 0.18 ? k / 0.18 : 1 + 0.06 * Math.max(0, 1 - (k - 0.18) / 0.32);
+  r.beam.scale.set(1 - 0.35*k, 0.52 * grow, 1 - 0.35*k);
+  r.mat.opacity = k < 0.08 ? k / 0.08 : (1 - Math.max(0, (k - 0.30) / 0.70));
+  r.ring.scale.setScalar(0.10 + k * 0.27);
+  r.rmat.opacity = 0.92 * (1 - k) * (1 - k);
+}
+
 /* ---------- 潮主 ---------- */
 function cbSpawnBoss(){
   var is = CB.is, a = Math.random()*TAU, R = Rat(is.shape, a);
@@ -6061,6 +6140,14 @@ function cbStepEnemy(e, dt, px, pz){
 
   /* 表现：转向、呼吸挤压、贴地 */
   var ty = Math.atan2(dx, dz);
+  /* P12 · 受击后仰：命中瞬间绕自身 X 轴往后仰（头部后甩、根部不离地），
+     同时整体后撤一小步 + 纵向压扁 —— 只有闪白的话，怪看起来像「亮了一下」而不是「被打中」。
+     0.14s 内自然落回（e.rc 每秒衰减 7.2，按平方取形 → 起手快、落回软）。 */
+  if(e.rc > 0) e.rc = Math.max(0, e.rc - dt*7.2);
+  var rc = e.rc * e.rc;
+  var rck = e.isBoss ? 0.42 : 1;          /* 潮主块头大，仰得少一点才不像纸板 */
+  var rcn = rc * rck;
+  e.mesh.rotation.x = -0.52 * rcn;
   e.mesh.rotation.y += angDiff(ty, e.mesh.rotation.y) * Math.min(1, dt*6);
   /* P11 · 读招：咬人前 0.24s「鼓气」——横向鼓起来、压低一点，接近出手时最明显；
      没有这个预告，精准闪避就变成瞎按 */
@@ -6068,13 +6155,17 @@ function cbStepEnemy(e, dt, px, pz){
   var pk = pre * pre;
   e.hop += dt * (3.0 + e.spd*46);
   var sq = Math.sin(e.hop) * (e.form === 'floater' ? 0.055 : 0.10);
-  e.mesh.scale.set(e.sc*(1 - sq*0.42 + pk*0.11), e.sc*(1 + sq - pk*0.13), e.sc*(1 - sq*0.42 + pk*0.11));
+  e.mesh.scale.set(e.sc*(1 - sq*0.42 + pk*0.11 + rcn*0.05),
+                   e.sc*(1 + sq - pk*0.13 - rcn*0.10),
+                   e.sc*(1 - sq*0.42 + pk*0.11 + rcn*0.05));
   var gy = groundYAt(is, e.x, e.z);
   var lift = (e.form === 'floater')
     ? 0.013 + Math.sin(e.hop*0.40 + e.ph)*0.004
     : Math.abs(Math.sin(e.hop))*0.0018;
   e.y = gy;
-  e.mesh.position.set(e.x, gy + lift, e.z);
+  /* 后撤 0.013 单位：沿「怪 → 玩家」的反方向，纯视觉位移，不碰碰撞坐标 */
+  var back = rcn * 0.013;
+  e.mesh.position.set(e.x - dx/d*back, gy + lift + rcn*0.0015, e.z - dz/d*back);
 
   if(e.fl > 0){
     e.fl = Math.max(0, e.fl - dt*14.0);
@@ -6171,6 +6262,7 @@ function cbStepFx(t, dt){
   cbStepHpBars(dt);
   cbStepDying(dt);
   cbStepPer(dt);          /* P11 · 精准闪避金环 */
+  cbStepLvBeam(dt);       /* P12 · 升级光柱 */
   if(CB_ARROW && CB_ARROW.t > 0){
     CB_ARROW.t -= dt;
     if(CB_ARROW.t <= 0){ CB_ARROW.t = 0; CB_ARROW.mesh.visible = false; }
@@ -6398,11 +6490,13 @@ function cbStepDying(dt){
       e.dying = 0;
       e.mesh.visible = false;
       e.mesh.scale.setScalar(e.sc);
+      e.mesh.rotation.x = 0;
       e.mat.emissive.setRGB(0, 0, 0);
       continue;
     }
     var q = 1 - e.dying / (e.isBoss ? 0.34 : 0.20);
     e.mesh.visible = true;
+    e.mesh.rotation.x = 0;               /* 坍缩是整体压扁，不带后仰残角 */
     e.mesh.scale.set(e.sc*(1 + q*0.40), e.sc*(1 - q*0.86), e.sc*(1 + q*0.40));
     e.mesh.position.y = e.y + q*0.020;
     var g = 0.40*(1 - q);
@@ -6610,6 +6704,7 @@ function cbStep(t, dt){
   if(CB.slowT > 0) CB.slowT = Math.max(0, CB.slowT - dt);
   if(CB.counterT > 0) CB.counterT = Math.max(0, CB.counterT - dt);
   if(CB_PER_DBG >= 0 && CB.clock >= CB_PER_DBG && CB.counterT <= 0 && CB.slowT <= 0) cbPerfect();
+  if(CB_LVFX_DBG >= 0 && CB.clock >= CB_LVFX_DBG){ CB_LVFX_DBG = -1; cbLvUpFx(); }
   /* 顿帧：整帧时间被压扁，命中才有「卡住」的重量 */
   if(CB.hitStop > 0){ CB.hitStop -= dt; dt *= 0.20; }
   /* P11 · 时缓：敌人这一帧只走 30%（玩家照常出手、照常走位） */
@@ -6782,6 +6877,7 @@ cbFloatInit();
 cbBuildHpBars();
 cbBuildHitArc();
 cbBuildPerRing();
+cbBuildLvBeam();
 (function(){
   var el = document.getElementById('cbDash');
   if(!el) return;
