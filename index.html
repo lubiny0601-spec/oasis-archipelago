@@ -616,6 +616,42 @@ html.hero .cbt, html.hero .cbt-boss, html.hero .cbdash, html.hero .cbup, html.he
 @media (max-width:620px){
   .cbt-sk{letter-spacing:1.6px;font-size:9px}
 }
+
+/* ==========================================================================
+   P10 · 第一批体验优化（2026-01-01）
+   --------------------------------------------------------------------------
+   只做「看得懂、看得清」：战斗态底栏收口、HUD 字号抬到可读线、触控热区 44px。
+   全部写在覆盖层里，不改上面的原规则，要回滚整段删掉即可。
+   ========================================================================== */
+/* 战斗态：底栏只留与战斗有关的（止战 / 声音），其余四颗收起来，品牌字缩一档给 HUD 让位 */
+body.in-fight .bar #back,
+body.in-fight .bar #spin,
+body.in-fight .bar #light,
+body.in-fight .bar #reset{display:none}
+body.in-fight .brand{padding-top:calc(11px + env(safe-area-inset-top))}
+body.in-fight .brand h1{font-size:15px;margin-top:3px;opacity:.88}
+body.in-fight .brand .k{font-size:9px;letter-spacing:1.3px;opacity:.74}
+body.in-fight .hint{display:none}
+/* 触控热区：40 → 44px（Apple HIG 下限） */
+.bar button{min-height:44px}
+/* HUD 字号：原来 9.5px / 手机 9px 的四级字号读不出，统一抬一档 */
+.cbt{width:min(304px,60vw)}
+.cbt-hp{height:11px}
+.cbt-hp i{border-radius:5px}
+.cbt-xp{height:5px}
+.cbt-row{font-size:11.5px;letter-spacing:1px;margin-top:6px}
+.cbt-row em{font-size:11px}
+.cbt-sk{font-size:11px;letter-spacing:1.5px}
+.cbt-boss b{font-size:11.5px;letter-spacing:2px}
+.cbt-boss div{height:9px}
+.cbdash{font-size:13px;letter-spacing:1px}
+@media (max-width:620px){
+  .cbt{width:min(246px,54vw)}
+  .cbt-row{font-size:10.5px;letter-spacing:.7px}
+  .cbt-sk{font-size:10.5px;letter-spacing:.9px;padding:0 2px}
+  .cbt-boss{width:min(280px,74vw)}
+  .cbt-boss b{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -1837,6 +1873,7 @@ function makeInstances(geo, items, mat){
   im.instanceMatrix.needsUpdate = true;
   im.castShadow = true; im.receiveShadow = true;
   im.frustumCulled = false;
+  im.userData.pts = items;      /* P10 · 树冠遮挡要按实例逐棵改 matrix，源数据留个引用 */
   return im;
 }
 
@@ -1882,6 +1919,7 @@ var LANDMARK_GEO = {
 
 /* 每座岛的气质由这张配比表决定：松多的森严、樱多的绚烂、石多的荒芜 */
 var TREE_MESHES = [];                    // 只给 ?noveg=1 用
+var OCC_MESHES = [];                     // P10：战斗中会挡镜头的体积物件（树 + 灌木 + 礁石）
 var NOVEG_ON = /[?&]noveg=1/.test(location.search);
 var TREE_KINDS = {pine:1, broad:1, cherry:1, palm:1};
 function scatterIsle(shape, cfg, grp, rnd){
@@ -2099,6 +2137,12 @@ function scatterIsle(shape, cfg, grp, rnd){
         if(SMALL[bk]) detail.push(im);
         /* 树单独记一份：?noveg=1 时整片收掉，方便给小人 / 地标出特写 */
         if(isTree[bk]) TREE_MESHES.push(im);
+        /* 遮挡集合要带灌木和礁石：灌木冠幅 0.10 级、几乎和阔叶树冠一样大，
+           战斗镜头贴近后它才是把主角整个盖住的那块绿 —— 只盯树永远找不到凶手 */
+        if(isTree[bk] || bk === 'bush' || bk === 'rock'){
+          im.userData.isle = cfg.id;
+          OCC_MESHES.push(im);
+        }
       }
     }
   }
@@ -3638,7 +3682,7 @@ function stepWalk(dt){
   /* 内容触发：走近弹卡、走远收起 */
   var dlw=Math.hypot(walker.position.x-(is.x+is.lx), walker.position.z-(is.z+is.lz));
   var wid=is.cfg.id;
-  if(dlw<0.165 && curWork!==wid) openWork(wid);
+  if(dlw<0.165 && curWork!==wid && !CB.on) openWork(wid);   /* 战斗中不弹作品卡（会盖住摇杆和闪避键） */
   else if(dlw>0.26 && curWork===wid) closeWork(true);
   /* 登船区：走到码头根部（gate 是石板路口）弹出乘船条。
      登船点不能取上岸曲线的固定 u —— 码头在岛缘之外（rf≈0.9~1.5），
@@ -4107,6 +4151,8 @@ var lampGlow = (function(){
    相机距离只由「群岛取景」决定，进岛靠 zoom 缩放表达。
    这样模式切换不会因为 baseRadius 突变而跳一下 */
 var THETA0 = 0.04, PHI_ARCH = 0.668, PHI_ISLE = 0.705;
+/* P10 · 命中微震的状态（只抖相机位置，不动任何相机参数与焦点） */
+var SHAKE_K = 0, SHAKE_T = 0;
 var theta = THETA0, phi = PHI_ARCH, zoom = 1, baseRadius = 16;
 var focusX = 0, focusZ = 0, lookY = null;
 
@@ -4145,6 +4191,13 @@ function updateCamera(){
   camera.position.set(focusX + r*Math.sin(phi)*Math.sin(theta), r*Math.cos(phi),
                       focusZ + r*Math.sin(phi)*Math.cos(theta));
   camera.lookAt(focusX, lookY === null ? defaultLookY() : lookY, focusZ);
+  /* P10 · 命中微震：只改相机位置，不改 focus / theta / phi / zoom ——
+     摇杆方向与点地坐标都从这些量算出来，动它们会让人走歪 */
+  if(SHAKE_K > 0.0002 && !SNAP && !HERO){
+    camera.position.x += Math.sin(SHAKE_T*137.0)*SHAKE_K;
+    camera.position.y += Math.sin(SHAKE_T*103.0 + 1.7)*SHAKE_K*0.72;
+    camera.position.z += Math.cos(SHAKE_T*119.0)*SHAKE_K*0.72;
+  }
   camera.updateMatrixWorld(true);
 }
 
@@ -4992,6 +5045,11 @@ function cbGet(kind){
 }
 function cbMake(kind){
   var d = cbKindOf(kind);
+  /* P10 · 小怪血条要架在头顶：几何高度只算一次，缓存到 d.hgt */
+  if(d.hgt === undefined){
+    if(!d.geo.boundingBox) d.geo.computeBoundingBox();
+    d.hgt = d.geo.boundingBox ? d.geo.boundingBox.max.y : 0.05;
+  }
   var mat = CB_MAT.clone();
   var mesh = new THREE.Mesh(d.geo, mat);
   mesh.visible = false;
@@ -5000,7 +5058,8 @@ function cbMake(kind){
            form:d.form, isBoss:!!d.boss, ai:d.ai,
            x:0, z:0, y:0, hp:0, hpMax:0, spd:d.spd, r:d.r, dmg:d.dmg, xp:d.xp,
            atk:0, kx:0, kz:0, fl:0, hop:Math.random()*6, ph:Math.random()*TAU,
-           st:0, tele:0, tx:0, tz:0, dash:0, warned:0};
+           st:0, tele:0, tx:0, tz:0, dash:0, warned:0,
+           hgt:d.hgt, dying:0, barT:0};
   CB.en.push(e);
   return e;
 }
@@ -5013,6 +5072,7 @@ function cbSpawn(kind, x, z){
   e.hpMax = d.hp * (1 + (CB.lv-1)*0.09);
   e.hp = e.hpMax;
   e.kx = 0; e.kz = 0; e.fl = 0; e.atk = 0; e.st = 1.6; e.tele = 0; e.dash = 0; e.warned = 0;
+  e.dying = 0; e.barT = 0;
   /* 视觉放大约 1.2 倍、判定同步放大 —— 图上小到读不出的怪等于不存在 */
   e.sc = d.boss ? 1.55 : (1.34 + Math.random()*0.32);
   e.r  = d.r * (d.boss ? 1.22 : 1.34);
@@ -5209,6 +5269,7 @@ function cbSealGot(is){
 function cbStart(is){
   if(CB.on) return;
   CB.on = true; CB.is = is; CB.paused = false;
+  if(curWork) closeWork(true);        /* 开战时收掉作品卡，别糊在战斗画面上 */
   CB.hpMax = 100; CB.hp = 100;
   /* 存档恢复：等级 / 经验原样带回；?lv=<n> 调试预设优先级更高 */
   CB.lv = CB_LV0 > 1 ? CB_LV0 : SV.lv;
@@ -5248,12 +5309,16 @@ function cbStart(is){
   /* 手机屏窄，同样的半径能看到的范围更少 —— 再收一档 */
   /* 竖屏横向视野窄，同样的半径能看到的宽度只有一半 —— 但打架只需要看清身边 0.6 范围，
      退太远人只有几像素：0.62 实测既能看清怪、又不至于把远处的来袭挡在屏幕外 */
-  if(wZoomT > 0){ wZoomT *= (camera.aspect < 0.9 ? 0.62 : 0.74); }
+  /* P10 · 机位重标定（诊断 P0-2）：原值 φ=0.62 / 放大 0.62~0.74 太顶视，
+     主角在 1600×1000 上只有 58×70px、树冠吃掉 1/5 画面。
+     现在 φ 收到 0.80（仰角≈44°，与主光同高），放大改 0.74（竖屏）/ 0.86（桌面）。 */
+  if(wZoomT > 0){ wZoomT *= (camera.aspect < 0.9 ? 0.74 : 0.86); }
   /* 只跳掉一半过渡距离：全跳会生硬，不跳则要 1 秒才看得清 */
   if(wZoom > 0) wZoom = Math.min(wZoom, wZoomT*1.55);
-  wPhiT = Math.min(wPhiT, 0.62);
+  wPhiT = Math.min(wPhiT, 0.80);
   zoom = Math.min(zoom, wZoomT);
   if(hintEl) hintEl.style.opacity = '0';
+  document.body.classList.add('in-fight');   /* P10 · 底栏收口 / 品牌字让位 */
   var d = cbDom();
   if(d.hud) d.hud.classList.add('on');
   if(d.dash) d.dash.classList.add('on');
@@ -5266,6 +5331,16 @@ function cbStart(is){
   if(CB.is && CB.is.lm) CB.is.lm.visible = false;
   cbUI();
   cbToast(CB.theme.call);
+  /* P10 · 第一次交战给一次操作提示：这套战斗只有「走」和「闪」两个输入 */
+  if(!CB.hintDone){
+    CB.hintDone = true;
+    setTimeout(function(){
+      if(!CB.on || CB.paused || CB.dead) return;
+      var touch = (navigator.maxTouchPoints||0) > 0 || window.innerWidth < 720;
+      cbToast(touch ? '走近就出手 · 点「闪」躲开红圈'
+                    : '走近就出手 · 空格 / 点「闪」躲开红圈');
+    }, 2300);
+  }
 
   /* 出图 / 验证用：无头环境 rAF 帧数不足以让计时自己跑到，直接摆出来。
      ?spawn=<n> 在小人四周摆 n 只；?boss=1 立刻让潮主上岸。 */
@@ -5295,13 +5370,25 @@ function cbStop(){
   if(!CB.on) return;
   CB.on = false; CB.paused = false;
   CB.dead = false; CB.boss = null;
+  document.body.classList.remove('in-fight');
   var d = cbDom();
   if(d.hud) d.hud.classList.remove('on');
   if(d.dash) d.dash.classList.remove('on');
   if(d.boss) d.boss.classList.remove('on');
   if(d.up) d.up.classList.remove('on');
   if(d.to) d.to.classList.remove('on');
-  for(var i=0;i<CB.en.length;i++){ CB.en[i].alive = false; CB.en[i].mesh.visible = false; }
+  for(var i=0;i<CB.en.length;i++){
+    var ce = CB.en[i];
+    ce.alive = false; ce.dying = 0; ce.barT = 0;
+    ce.mesh.visible = false;
+    ce.mesh.scale.setScalar(ce.sc);
+    ce.mat.emissive.setRGB(0,0,0);
+  }
+  /* P10 · 可读性对象池统一收掉 */
+  for(var pf=0; pf<CB_FLOAT.length; pf++){ CB_FLOAT[pf].on = false; CB_FLOAT[pf].sp.visible = false; }
+  if(CB_HPB){ CB_HPB.bg.visible = false; CB_HPB.fg.visible = false; CB_HPB.bg.count = 0; CB_HPB.fg.count = 0; }
+  if(CB_ARROW){ CB_ARROW.t = 0; CB_ARROW.mesh.visible = false; CB_ARROW.mat.opacity = 0; }
+  SHAKE_K = 0;
   for(var j=0;j<CB.em.length;j++){ CB.em[j].on = false; CB.em[j].mesh.visible = false; }
   if(CB.ring) CB.ring.mesh.visible = false;
   if(CB.shRing) CB.shRing.mesh.visible = false;
@@ -5381,6 +5468,14 @@ function cbGain(v){
 function cbDamage(e, dmg, noStop){
   e.hp -= dmg;
   e.fl = 1;
+  e.barT = 0.95;
+  /* P10 · 可读性：命中飘字 + 微震（反伤 noStop 不飘，免得一片数字糊住） */
+  if(CB.on && !noStop && CB.hp > 0 && !CB.dead){
+    var _crit = dmg >= CB.dmg * 1.65;
+    cbFloat(e.x, e.y + e.hgt * e.sc + 0.052, e.z, '' + Math.round(dmg), _crit ? 1 : 0);
+    if(_crit) SHAKE_K = Math.max(SHAKE_K, 0.0050);
+    else      SHAKE_K = Math.max(SHAKE_K, 0.0022);
+  }
   var dx = e.x - walker.position.x, dz = e.z - walker.position.z;
   var d = Math.hypot(dx, dz) || 1;
   e.kx += dx/d * 0.22 * CB.knock;
@@ -5391,7 +5486,9 @@ function cbDamage(e, dmg, noStop){
 }
 function cbKill(e){
   e.alive = false;
-  e.mesh.visible = false;
+  e.dying = e.isBoss ? 0.34 : 0.20;    /* P10 · 不立刻收走：先坍缩一下，给死亡一个过渡 */
+  e.barT = 0;
+  SHAKE_K = Math.max(SHAKE_K, e.isBoss ? 0.0110 : 0.0055);
   if(CB.target === e) CB.target = null;
   var isBoss = !!e.isBoss;
   cbBurst(e.x, e.z, isBoss ? 20 : 7);
@@ -5430,6 +5527,10 @@ function cbHurt(dmg, sx, sz){
   CB.hitStop = Math.max(CB.hitStop, 0.05);
   CB.hurtN++;
   cbSfx('hurt');
+  /* P10 · 挨打三件事：朱砂数字、脚下方向弧、镜头重一点的微震 */
+  cbFloat(walker.position.x, walker.position.y + 0.122, walker.position.z, '-' + dmg, 2);
+  cbHitArc(sx, sz);
+  SHAKE_K = Math.max(SHAKE_K, 0.0078);
   /* 被打退一点：让「挨了一下」有物理重量，光掉血数字是感觉不到的 */
   var dx = walker.position.x - sx, dz = walker.position.z - sz;
   var d = Math.hypot(dx, dz) || 1;
@@ -5693,15 +5794,33 @@ function cbStepFx(t, dt){
     b.mesh.scale.setScalar(Math.max(0.12, b.life/0.42));
     b.mat.opacity = Math.min(1, b.life*3.4);
   }
-  /* 挥击：手臂抬起来再砸下去。低模能做的「有力量感」的动作只有这一个方向 */
+  /* 挥击：P10 拆成两段 —— 前 30%（约 0.08s）慢抬蓄力，后 70%（约 0.18s）快落下砸，
+     命中那一帧正好落在落点。单段正弦读不出「蓄 → 砸」，就只能看见手臂在晃。 */
   if(CB.swing > 0){
     CB.swing -= dt;
-    var k = Math.max(0, Math.min(1, CB.swing / 0.26));
-    var s = Math.sin(k*Math.PI);
-    if(armR){ armR.rotation.x = -2.30*s; armR.rotation.z = 0.17 + 0.55*s; }
-    if(armL){ armL.rotation.x =  0.48*s; }
+    var se = 1 - Math.max(0, CB.swing) / 0.26;      /* 0 → 1 进度 */
+    var srot, sarm;
+    if(se < 0.30){
+      var sw = se / 0.30; sw = sw*sw*(3 - 2*sw);
+      srot = -2.55*sw; sarm = 0.17 + 0.42*sw;
+    } else {
+      var su = (se - 0.30) / 0.70;
+      var so = 1 - Math.pow(1 - su, 2.6);            /* ease-out：前半段最快 */
+      srot = -2.55 + 3.30*so; sarm = 0.17 + 0.42*(1 - so);
+    }
+    if(armR){ armR.rotation.x = srot; armR.rotation.z = sarm; }
+    if(armL){ armL.rotation.x = 0.50*Math.sin(se*Math.PI); }
   } else if(armR && CB.on){
     armR.rotation.z = 0.17;
+  }
+  /* P10 · 可读性对象每帧推进（数字 / 血条 / 死亡坍缩 / 受击方向弧） */
+  cbStepFloat(dt);
+  cbStepHpBars(dt);
+  cbStepDying(dt);
+  if(CB_ARROW && CB_ARROW.t > 0){
+    CB_ARROW.t -= dt;
+    if(CB_ARROW.t <= 0){ CB_ARROW.t = 0; CB_ARROW.mesh.visible = false; }
+    else CB_ARROW.mat.opacity = Math.min(1, CB_ARROW.t/0.52)*0.9;
   }
 }
 
@@ -5785,6 +5904,265 @@ function cbBuildShield(){
   m.visible = false; m.renderOrder = 5;
   cbGroup.add(m);
   CB.shRing = {mesh:m, mat:mat};
+}
+
+/* ============================================================================
+   P10 · 战斗可读性（伤害数字 / 小怪血条 / 死亡过渡 / 受击方向弧）
+   ----------------------------------------------------------------------------
+   只做「让玩家看见发生了什么」，不碰任何战斗数值：
+   · 数字  16 个 Sprite 轮用，CanvasTexture 每次重画（不新建纹理，无 GC 抖动）；
+   · 血条  两个 InstancedMesh 画完（整场只多 2 个 draw call），挨打后亮 0.95s；
+   · 方向弧 脚下 120° 扇形指向来袭方向，0.52s 淡出；
+   · 坍缩  死亡不再瞬间消失，0.20s 压扁淡出（boss 0.34s）。
+   全部挂在 cbGroup 下，cbStop 时统一隐藏；?ncbt=1 时不创建任何可见物。
+   ========================================================================== */
+var CB_FLOAT = [];
+function cbFloatInit(){
+  for(var i=0;i<16;i++){
+    var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+    var tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;      /* 不标 sRGB，朱砂/暖白会被再编码一次发灰 */
+    var mat = new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false, toneMapped:false});
+    var sp = new THREE.Sprite(mat);
+    sp.visible = false; sp.renderOrder = 20;
+    cbGroup.add(sp);
+    CB_FLOAT.push({sp:sp, mat:mat, tex:tex, cv:cv, on:false, life:0, max:0.45,
+                   x:0, y:0, z:0, vy:0, w:0.124, h:0.062});
+  }
+}
+function cbFloatDraw(f, txt, kind){
+  var c = f.cv.getContext('2d'), W = f.cv.width, H = f.cv.height;
+  c.clearRect(0, 0, W, H);
+  c.font = '900 44px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 10; c.lineJoin = 'round';
+  c.strokeStyle = kind === 2 ? 'rgba(70,12,8,.94)' : (kind === 1 ? 'rgba(52,24,4,.94)' : 'rgba(10,34,28,.92)');
+  c.strokeText(txt, W/2, H/2 + 1);
+  c.fillStyle = kind === 2 ? '#ff8f78' : (kind === 1 ? '#ffd76a' : '#fff7e2');
+  c.fillText(txt, W/2, H/2 + 1);
+  f.tex.needsUpdate = true;
+}
+/* kind: 0 普通伤害 / 1 重击（金）/ 2 自己挨打（朱砂） */
+function cbFloat(x, y, z, txt, kind){
+  if(!CB.on) return;
+  var f = null;
+  for(var i=0;i<CB_FLOAT.length;i++) if(!CB_FLOAT[i].on){ f = CB_FLOAT[i]; break; }
+  if(!f) return;
+  kind = kind || 0;
+  f.on = true; f.life = 0; f.max = kind ? 0.56 : 0.44;
+  f.x = x + (Math.random()-0.5)*0.045;
+  f.z = z + (Math.random()-0.5)*0.045;
+  f.y = y;
+  f.vy = kind === 1 ? 0.34 : (kind === 2 ? 0.26 : 0.28);
+  f.w = kind === 1 ? 0.150 : (kind === 2 ? 0.132 : 0.124);
+  f.h = f.w * 0.5;
+  cbFloatDraw(f, txt, kind);
+  f.sp.visible = true;
+  f.sp.scale.set(f.w*1.26, f.h*1.26, 1);    /* 起手放大一点，收回去 = 弹出感 */
+  f.mat.opacity = 1;
+  f.sp.position.set(f.x, f.y, f.z);
+}
+function cbStepFloat(dt){
+  for(var i=0;i<CB_FLOAT.length;i++){
+    var f = CB_FLOAT[i];
+    if(!f.on) continue;
+    f.life += dt;
+    var k = f.life / f.max;
+    if(k >= 1){ f.on = false; f.sp.visible = false; continue; }
+    f.sp.position.set(f.x, f.y + f.vy*f.life - 0.42*f.life*f.life, f.z);
+    f.mat.opacity = k < 0.62 ? 1 : (1 - (k-0.62)/0.38);
+    var pop = 1 + 0.26*Math.max(0, 1 - f.life*14);
+    f.sp.scale.set(f.w*pop, f.h*pop, 1);
+  }
+}
+
+var CB_HPB = null;
+function cbBuildHpBars(){
+  var g = new THREE.PlaneGeometry(1, 1);
+  function mk(col, op, order){
+    var m = new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:op,
+      depthTest:false, depthWrite:false, toneMapped:false});
+    m.color.convertSRGBToLinear();
+    var im = new THREE.InstancedMesh(g, m, CB_CAP);
+    im.frustumCulled = false; im.visible = false; im.renderOrder = order;
+    cbGroup.add(im);
+    return im;
+  }
+  var bg = mk(0x0d201b, 0.62, 18);
+  var fg = mk(0xffffff, 1.0, 19);
+  /* 颜色缓冲必须在 count 还是 CB_CAP 时建（setColorAt 用 this.count 开数组），
+     建完再把 count 收到 0 —— 顺序反了就是长度 0 的缓冲，血条永远画不出来 */
+  var c0 = new THREE.Color(0xffffff);
+  for(var i=0;i<CB_CAP;i++) fg.setColorAt(i, c0);
+  if(fg.instanceColor) fg.instanceColor.needsUpdate = true;
+  bg.count = 0; fg.count = 0;
+  CB_HPB = {bg:bg, fg:fg, n:0};
+}
+var _hpbM = new THREE.Matrix4(), _hpbP = new THREE.Vector3(), _hpbQ = new THREE.Quaternion(),
+    _hpbS = new THREE.Vector3(), _hpbR = new THREE.Vector3(), _hpbC = new THREE.Color();
+function cbStepHpBars(dt){
+  if(!CB_HPB) return;
+  var bg = CB_HPB.bg, fg = CB_HPB.fg, n = 0;
+  if(!CB.on){ if(bg.visible){ bg.visible = false; fg.visible = false; } return; }
+  _hpbQ.copy(camera.quaternion);
+  _hpbR.set(1, 0, 0).applyQuaternion(_hpbQ);
+  for(var i=0; i<CB.en.length && n<CB_CAP; i++){
+    var e = CB.en[i];
+    if(!e.alive || e.isBoss) continue;
+    if(e.barT > 0) e.barT -= dt;
+    if(e.barT <= 0) continue;
+    var frac = Math.max(0, Math.min(1, e.hp / e.hpMax));
+    var w = Math.max(0.082, e.r * 2.3), h = 0.0122;
+    var y = e.y + e.hgt * e.sc + 0.028;
+    _hpbP.set(e.x, y, e.z); _hpbS.set(w*1.20, h*1.9, 1);
+    _hpbM.compose(_hpbP, _hpbQ, _hpbS); bg.setMatrixAt(n, _hpbM);
+    var fw = Math.max(0.0001, w*frac);
+    var ox = -w*(1-frac)/2;
+    _hpbP.set(e.x + _hpbR.x*ox, y + _hpbR.y*ox, e.z + _hpbR.z*ox);
+    _hpbS.set(fw, h, 1);
+    _hpbM.compose(_hpbP, _hpbQ, _hpbS); fg.setMatrixAt(n, _hpbM);
+    _hpbC.setHex(frac > 0.5 ? 0xcfe06a : (frac > 0.25 ? 0xf0b64a : 0xf2674a)).convertSRGBToLinear();
+    fg.setColorAt(n, _hpbC);
+    n++;
+  }
+  bg.count = n; fg.count = n;
+  bg.visible = n > 0; fg.visible = n > 0;
+  if(n > 0){
+    bg.instanceMatrix.needsUpdate = true;
+    fg.instanceMatrix.needsUpdate = true;
+    if(fg.instanceColor) fg.instanceColor.needsUpdate = true;
+  }
+}
+
+/* 死亡坍缩：alive=false 之后由这里把 mesh 压扁淡出，结束时才真正 visible=false */
+function cbStepDying(dt){
+  for(var i=0;i<CB.en.length;i++){
+    var e = CB.en[i];
+    if(e.alive || !(e.dying > 0)) continue;
+    e.dying -= dt;
+    if(e.dying <= 0){
+      e.dying = 0;
+      e.mesh.visible = false;
+      e.mesh.scale.setScalar(e.sc);
+      e.mat.emissive.setRGB(0, 0, 0);
+      continue;
+    }
+    var q = 1 - e.dying / (e.isBoss ? 0.34 : 0.20);
+    e.mesh.visible = true;
+    e.mesh.scale.set(e.sc*(1 + q*0.40), e.sc*(1 - q*0.86), e.sc*(1 + q*0.40));
+    e.mesh.position.y = e.y + q*0.020;
+    var g = 0.40*(1 - q);
+    e.mat.emissive.setRGB(g, g*0.9, g*0.7);
+  }
+}
+
+/* 受击方向弧：脚下 120° 扇形指向来袭方向。RingGeometry 的 theta=π/2 经 rotateX(-π/2)
+   落到 -Z 方向，所以 rotation.y = atan2(-dx, -dz) 就对上了 */
+var CB_ARROW = null;
+function cbBuildHitArc(){
+  var g = new THREE.RingGeometry(0.078, 0.104, 20, 1, Math.PI/2 - 0.62, 1.24);
+  g.rotateX(-Math.PI/2);
+  var mat = new THREE.MeshBasicMaterial({color:0xff6a48, transparent:true, opacity:0,
+    side:THREE.DoubleSide, depthTest:false, depthWrite:false, toneMapped:false});
+  mat.color.convertSRGBToLinear();
+  var m = new THREE.Mesh(g, mat);
+  m.visible = false; m.renderOrder = 15;
+  cbGroup.add(m);
+  CB_ARROW = {mesh:m, mat:mat, t:0};
+}
+function cbHitArc(sx, sz){
+  if(!CB_ARROW || !CB.is || !CB.on) return;
+  var px = walker.position.x, pz = walker.position.z;
+  var dx = sx - px, dz = sz - pz;
+  if(Math.abs(dx) + Math.abs(dz) < 1e-6) return;
+  CB_ARROW.t = 0.52;
+  CB_ARROW.mesh.position.set(px, groundYAt(CB.is, px, pz) + 0.006, pz);
+  CB_ARROW.mesh.rotation.y = Math.atan2(-dx, -dz);
+  CB_ARROW.mat.opacity = 0.9;
+  CB_ARROW.mesh.visible = true;
+}
+
+/* ---------- 树冠遮挡（P10 · 诊断 P0-2） ----------
+   镜头收到 44° 之后，挡在小人与相机之间的树冠能把整个人盖住（实测截图里只剩一顶草帽）。
+   判定两条，命中其一就把这棵树按实例缩到 3%（0.12s 缓动，不硬切）：
+     ① 个人空间：树冠水平半径 + 0.085 以内 → 无论镜头朝哪都清掉；
+        （实测：战斗镜头拉近到 ~4 单位，树心在身侧 0.15 时投影参数 st≈0.96，
+          早先「只看 st<0.93 的投影线」永远漏判这一棵 —— 主角被埋的就是它）
+     ② 3D 穿冠：相机→小人胸口的三维线段穿过树冠包围球（半径 ×1.15 + 0.03）。
+   只碰当前岛；收工时逐棵还原。残留：贴地树影是一整块合并网格，缩树时影子还在原地（很淡，暂不拆）。 */
+var CB_OCC = {id:null, list:[]};
+var _occM = new THREE.Matrix4(), _occP = new THREE.Vector3(), _occS = new THREE.Vector3(),
+    _occQ = new THREE.Quaternion();
+function cbOccReset(){
+  for(var i=0;i<CB_OCC.list.length;i++){
+    var r = CB_OCC.list[i];
+    if(r.v > 0.0005){
+      r.v = 0;
+      _occM.compose(_occP.set(r.x, r.y, r.z), _occQ, _occS.setScalar(r.s));
+      r.im.setMatrixAt(r.i, _occM);
+      r.im.instanceMatrix.needsUpdate = true;
+    }
+  }
+  CB_OCC.list.length = 0;
+  CB_OCC.id = null;
+}
+function cbStepOcclusion(dt){
+  if(!CB.on || !CB.is || !CB.is.cfg){ cbOccReset(); return; }
+  var id = CB.is.cfg.id;
+  if(CB_OCC.id !== id){
+    cbOccReset();
+    CB_OCC.id = id;
+    for(var ti=0; ti<OCC_MESHES.length; ti++){
+      var im = OCC_MESHES[ti];
+      if(im.userData.isle !== id) continue;
+      var pts = im.userData.pts;
+      if(!pts) continue;
+      /* 冠幅/冠高从几何包围盒量，别手填常数：松/阔叶/樱/棕榈四族差一倍 */
+      if(!im.userData.occBB){
+        im.geometry.computeBoundingBox();
+        var bb = im.geometry.boundingBox;
+        im.userData.occBB = {top:bb.max.y, rad:Math.max(bb.max.x-bb.min.x, bb.max.z-bb.min.z)*0.5};
+      }
+      var ob = im.userData.occBB;
+      for(var j=0;j<pts.length;j++){
+        var p = pts[j];
+        CB_OCC.list.push({im:im, i:j, x:p.x, y:p.y, z:p.z, s:p.s,
+          r: ob.rad * p.s, ccy: p.y + ob.top * 0.70 * p.s, v:0});
+      }
+    }
+  }
+  var px = walker.position.x, py = walker.position.y, pz = walker.position.z;
+  var cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  var PX = px, PY = py + 0.055, PZ = pz;                  /* 瞄准胸口，不是脚底 */
+  var sx = PX - cx, sy = PY - cy, sz = PZ - cz;
+  var len2 = sx*sx + sy*sy + sz*sz || 1;
+  var k = Math.min(1, dt*9);
+  for(var i2=0;i2<CB_OCC.list.length;i2++){
+    var r2 = CB_OCC.list[i2];
+    var hx = r2.x - px, hz = r2.z - pz;
+    var hd2 = hx*hx + hz*hz;
+    var tgt = 0;
+    var ps = r2.r + 0.085;
+    if(hd2 < ps*ps){
+      tgt = 1;                                            /* ① 贴脸清 */
+    } else if(hd2 < 7.3){
+      var st = ((r2.x - cx)*sx + (r2.ccy - cy)*sy + (r2.z - cz)*sz) / len2;   /* 0=相机 1=小人 */
+      if(st > 0.03 && st < 0.985){
+        var mx = cx + sx*st, my = cy + sy*st, mz = cz + sz*st;
+        var dx2 = r2.x - mx, dy2 = r2.ccy - my, dz2 = r2.z - mz;
+        var rr = r2.r * 1.15 + 0.03;
+        if(dx2*dx2 + dy2*dy2 + dz2*dz2 < rr*rr){ tgt = 1; }   /* ② 穿冠 */
+      }
+    }
+    var nv = r2.v + (tgt - r2.v)*k;
+    if(tgt === 0 && nv < 0.006) nv = 0;
+    if(tgt === 1 && nv > 0.994) nv = 1;
+    if(Math.abs(nv - r2.v) < 0.0002) continue;
+    r2.v = nv;
+    _occM.compose(_occP.set(r2.x, r2.y, r2.z), _occQ, _occS.setScalar(Math.max(0.0001, r2.s*(1 - 0.97*nv))));
+    r2.im.setMatrixAt(r2.i, _occM);
+    r2.im.instanceMatrix.needsUpdate = true;
+  }
 }
 
 /* 每帧：技能计时 + 视觉。放在敌人步进之前，护盾/回血先结算 */
@@ -6037,6 +6415,9 @@ cbBuildBurst();
 cbBuildRing();
 cbBuildWarn();
 cbBuildShield();
+cbFloatInit();
+cbBuildHpBars();
+cbBuildHitArc();
 (function(){
   var el = document.getElementById('cbDash');
   if(!el) return;
@@ -6062,12 +6443,15 @@ function animate(){
   var t = (HERO || SNAP) ? qNum('t', 12) : clock.getElapsedTime();
   var dt = (HERO || SNAP || lastT===null || t<=lastT) ? 0.016 : Math.min(0.05, t-lastT);
   lastT=t;
+  SHAKE_T = t;
+  if(SHAKE_K > 0) SHAKE_K = Math.max(0, SHAKE_K - dt*0.05);
   stepTween();
   if(autoSpin && !dragging && !camTween) theta += (MODE === 'arch' ? 0.00075 : 0.0010);
   stepLanding();          /* 上岸镜轨每帧覆写相机，必须在 autoSpin 之后 */
   stepWalk(dt);           /* 自由走：同样覆写相机焦点，须在 updateCamera 之前 */
   cbStep(t, dt);          /* 战斗：只读小人位置，必须在 stepWalk 之后（要覆写手臂） */
   if(CB_FAST > 1 && CB.on){ for(var cf=1; cf<CB_FAST; cf++) cbStep(t, 0.033); }
+  cbStepOcclusion(dt);    /* 树冠遮挡：战斗中挡在镜头和小人之间的树缩掉 */
   stepVoyage(dt);         /* 跨岛乘船：登船/航行/到港的状态机 */
   updateCamera();
   /* 天穹跟着相机走（永远在球心），海面的浪用同一个时间轴 */
